@@ -64,22 +64,21 @@ export default function SessionAuthenticateModal() {
     if (messages.length > 0) {
       setIsLoadingApprove(true);
       try {
-        const signedAuths: AuthTypes.Cacao[] = [];
-
-        messages.forEach(async message => {
-          const signature = await eip155Wallets[address].signMessage(
-            message.message,
-          );
-          const signedCacao = buildAuthObject(
-            message.authPayload,
-            {
-              t: 'eip191',
-              s: signature,
-            },
-            message.iss,
-          );
-          signedAuths.push(signedCacao);
-        });
+        const signedAuths: AuthTypes.Cacao[] = await Promise.all(
+          messages.map(async message => {
+            const signature = await eip155Wallets[address].signMessage(
+              message.message,
+            );
+            return buildAuthObject(
+              message.authPayload,
+              {
+                t: 'eip191',
+                s: signature,
+              },
+              message.iss,
+            );
+          }),
+        );
         await walletKit.approveSessionAuthenticate({
           id: messages[0].id,
           auths: signedAuths,
