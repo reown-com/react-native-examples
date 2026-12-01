@@ -1,13 +1,18 @@
 import { useSnapshot } from 'valtio';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { SignClientTypes } from '@walletconnect/types';
-import { buildApprovedNamespaces, getSdkError } from '@walletconnect/utils';
+import { AuthTypes, SignClientTypes } from '@walletconnect/types';
+import {
+  buildApprovedNamespaces,
+  buildAuthObject,
+  getSdkError,
+} from '@walletconnect/utils';
 import { showToast } from '@/utils/ToastUtil';
 
 import LogStore from '@/store/LogStore';
 import ModalStore from '@/store/ModalStore';
 import { walletKit } from '@/utils/WalletKitUtil';
+import { eip155Wallets } from '@/utils/EIP155WalletUtil';
 import SettingsStore from '@/store/SettingsStore';
 import { ensureWalletsForChainIds } from '@/utils/WalletInitializationUtil';
 import { handleRedirect } from '@/utils/LinkingUtils';
@@ -140,6 +145,45 @@ function buildSupportedNamespaces(
   };
 }
 
+/**
+ * Signs the One-Click Auth (SIWE) requests a dApp embeds in its session
+ * proposal (`requests.authentication`). Each request is signed once, on the
+ * first EVM chain it asks for that the user approved. Returns undefined when
+ * there is nothing to sign, so the session is approved without auth.
+ */
+async function signProposalAuthentication(
+  proposal: SignClientTypes.EventArguments['session_proposal'],
+  approvedChainIds: string[],
+  eip155Address: string,
+): Promise<AuthTypes.Cacao[] | undefined> {
+  const authRequests = proposal.params.requests?.authentication;
+  const wallet = eip155Wallets?.[eip155Address];
+  if (!authRequests?.length || !wallet) {
+    return undefined;
+  }
+
+  const cacaos = await Promise.all(
+    authRequests.map(async authRequest => {
+      const chain = authRequest.chains.find(
+        id => id.startsWith('eip155:') && approvedChainIds.includes(id),
+      );
+      if (!chain) {
+        return undefined;
+      }
+      const request = { ...authRequest, chains: [chain] };
+      const iss = `${chain}:${eip155Address}`;
+      const message = walletKit.formatAuthMessage({ request, iss });
+      const signature = await wallet.signMessage(message);
+      return buildAuthObject(request, { t: 'eip191', s: signature }, iss);
+    }),
+  );
+
+  const signed = cacaos.filter(
+    (cacao): cacao is AuthTypes.Cacao => cacao !== undefined,
+  );
+  return signed.length > 0 ? signed : undefined;
+}
+
 function getCurrentWalletAddresses(): WalletAddresses {
   const state = SettingsStore.state;
   return {
@@ -251,9 +295,10 @@ export default function SessionProposalModal() {
         // The idle queue may not have reached every requested namespace yet.
         // Restore selected signers before advertising their accounts.
         await ensureWalletsForChainIds(selectedChainIds);
+        const addresses = getCurrentWalletAddresses();
         const refreshedNamespaces = buildSupportedNamespaces(
           testNets,
-          getCurrentWalletAddresses(),
+          addresses,
         );
         const filteredNamespaces = filterNamespacesByChains(
           refreshedNamespaces,
@@ -273,6 +318,12 @@ export default function SessionProposalModal() {
           sessionProperties.ton_getStateInit = tonWallet.getStateInit();
         }
 
+        const authentication = await signProposalAuthentication(
+          proposal,
+          selectedChainIds,
+          addresses.eip155Address,
+        );
+
         const session = await walletKit.approveSession({
           id: proposal.id,
           namespaces,
@@ -280,6 +331,9 @@ export default function SessionProposalModal() {
             Object.keys(sessionProperties).length > 0
               ? sessionProperties
               : undefined,
+          proposalRequestsResponses: authentication
+            ? { authentication }
+            : undefined,
         });
         haptics.requestResponse();
         SettingsStore.setSessions(Object.values(walletKit.getActiveSessions()));
