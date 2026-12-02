@@ -1,15 +1,23 @@
 import { useSnapshot } from 'valtio';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { SignClientTypes } from '@walletconnect/types';
-import { buildApprovedNamespaces, getSdkError } from '@walletconnect/utils';
+import { AuthTypes, SignClientTypes } from '@walletconnect/types';
+import {
+  buildApprovedNamespaces,
+  buildAuthObject,
+  getSdkError,
+} from '@walletconnect/utils';
 import { showToast } from '@/utils/ToastUtil';
 
 import LogStore from '@/store/LogStore';
 import ModalStore from '@/store/ModalStore';
 import { walletKit } from '@/utils/WalletKitUtil';
+import { eip155Wallets } from '@/utils/EIP155WalletUtil';
 import SettingsStore from '@/store/SettingsStore';
-import { ensureWalletsForChainIds } from '@/utils/WalletInitializationUtil';
+import {
+  ensureWalletReady,
+  ensureWalletsForChainIds,
+} from '@/utils/WalletInitializationUtil';
 import { handleRedirect } from '@/utils/LinkingUtils';
 import { RequestModal } from './RequestModal';
 import { getSupportedChains } from '@/utils/HelperUtil';
@@ -44,6 +52,7 @@ import { AppInfoCard } from '@/components/AppInfoCard';
 import { NetworkSelector } from '@/components/NetworkSelector';
 import { ChainIcons } from '@/components/ChainIcons';
 import { Text } from '@/components/Text';
+import { Message } from '@/components/Modal/Message';
 import { Spacing } from '@/utils/ThemeUtil';
 import { haptics } from '@/utils/haptics';
 
@@ -52,7 +61,7 @@ const NETWORK_ROW_HEIGHT = 40;
 const NETWORK_GAP = Spacing[2];
 const MAX_VISIBLE_NETWORKS = 5;
 
-type AccordionType = 'app' | 'network' | null;
+type AccordionType = 'app' | 'network' | 'messages' | null;
 
 interface WalletAddresses {
   eip155Address: string;
@@ -140,6 +149,68 @@ function buildSupportedNamespaces(
   };
 }
 
+interface AuthMessage {
+  request: AuthTypes.AuthenticateParams;
+  message: string;
+  iss: string;
+}
+
+/**
+ * Formats the One-Click Auth (SIWE) requests a dApp embeds in its session
+ * proposal (`requests.authentication`): one message per EVM chain the wallet
+ * supports, as the web sample wallet does. They are shown before approval and
+ * exactly these strings are signed.
+ */
+function prepareAuthMessages(
+  proposal: SignClientTypes.EventArguments['session_proposal'] | undefined,
+  eip155Address: string,
+): AuthMessage[] {
+  const authRequests = proposal?.params.requests?.authentication;
+  if (!authRequests?.length || !eip155Address) {
+    return [];
+  }
+
+  return authRequests.flatMap(request =>
+    request.chains
+      .filter(chain => !!EIP155_CHAINS[chain])
+      .flatMap(chain => {
+        const iss = `did:pkh:${chain}:${eip155Address}`;
+        try {
+          return [
+            {
+              request,
+              iss,
+              message: walletKit.formatAuthMessage({ request, iss }),
+            },
+          ];
+        } catch (e) {
+          LogStore.error(
+            (e as Error).message,
+            'SessionProposalModal',
+            'prepareAuthMessages',
+          );
+          return [];
+        }
+      }),
+  );
+}
+
+async function signAuthMessages(
+  messages: AuthMessage[],
+  eip155Address: string,
+): Promise<AuthTypes.Cacao[]> {
+  const wallet = eip155Wallets?.[eip155Address];
+  if (!wallet) {
+    throw new Error('The Ethereum wallet is not available to sign in.');
+  }
+  return Promise.all(
+    messages.map(async ({ request, iss, message }) => {
+      const signature = await wallet.signMessage(message);
+      return buildAuthObject(request, { t: 'eip191', s: signature }, iss);
+    }),
+  );
+}
+
 function getCurrentWalletAddresses(): WalletAddresses {
   const state = SettingsStore.state;
   return {
@@ -156,9 +227,12 @@ function getCurrentWalletAddresses(): WalletAddresses {
 
 export default function SessionProposalModal() {
   const { data } = useSnapshot(ModalStore.state);
-  const { currentRequestVerifyContext, testNets } = useSnapshot(
-    SettingsStore.state,
-  );
+  const {
+    currentRequestVerifyContext,
+    testNets,
+    eip155Address,
+    walletReadiness,
+  } = useSnapshot(SettingsStore.state);
   const proposal =
     data?.proposal as SignClientTypes.EventArguments['session_proposal'];
 
@@ -171,6 +245,37 @@ export default function SessionProposalModal() {
 
   const requestMetadata: SignClientTypes.Metadata =
     proposal?.params.proposer.metadata;
+
+  const hasAuthRequests = !!proposal?.params.requests?.authentication?.length;
+  // The EVM signer is restored lazily; the SIWE messages need its address, so
+  // restore it now and keep Connect disabled until it is ready. Otherwise the
+  // session could be approved before the user saw (or the wallet signed) them.
+  const isAuthSignerPending =
+    hasAuthRequests && walletReadiness.eip155 !== 'ready';
+
+  useEffect(() => {
+    if (hasAuthRequests) {
+      ensureWalletReady('eip155').catch(e => {
+        const message =
+          e instanceof Error
+            ? e.message
+            : 'The Ethereum wallet could not be initialized.';
+        LogStore.error(message, 'SessionProposalModal', 'ensureWalletReady');
+        // Connect stays disabled without a signer; tell the user why so they
+        // can cancel the request instead of facing a dead button.
+        showToast({
+          type: 'error',
+          text1: 'Wallet unavailable',
+          text2: message,
+        });
+      });
+    }
+  }, [hasAuthRequests]);
+
+  const authMessages = useMemo(
+    () => prepareAuthMessages(proposal, eip155Address),
+    [proposal, eip155Address],
+  );
 
   const validation = currentRequestVerifyContext?.verified?.validation;
   const isScam = currentRequestVerifyContext?.verified?.isScam;
@@ -273,6 +378,11 @@ export default function SessionProposalModal() {
           sessionProperties.ton_getStateInit = tonWallet.getStateInit();
         }
 
+        const authentication =
+          authMessages.length > 0
+            ? await signAuthMessages(authMessages, eip155Address)
+            : undefined;
+
         const session = await walletKit.approveSession({
           id: proposal.id,
           namespaces,
@@ -280,6 +390,9 @@ export default function SessionProposalModal() {
             Object.keys(sessionProperties).length > 0
               ? sessionProperties
               : undefined,
+          proposalRequestsResponses: authentication
+            ? { authentication }
+            : undefined,
         });
         haptics.requestResponse();
         SettingsStore.setSessions(Object.values(walletKit.getActiveSessions()));
@@ -304,7 +417,14 @@ export default function SessionProposalModal() {
         ModalStore.close();
       }
     }
-  }, [proposal, selectedChainIds, filterNamespacesByChains, testNets]);
+  }, [
+    proposal,
+    selectedChainIds,
+    filterNamespacesByChains,
+    testNets,
+    authMessages,
+    eip155Address,
+  ]);
 
   const onReject = useCallback(async () => {
     if (proposal) {
@@ -348,7 +468,7 @@ export default function SessionProposalModal() {
       approveLoader={isLoadingApprove}
       rejectLoader={isLoadingReject}
       approveLabel="Connect"
-      approveDisabled={selectedChainIds.length === 0}
+      approveDisabled={selectedChainIds.length === 0 || isAuthSignerPending}
     >
       <View style={styles.container}>
         {/* App Accordion */}
@@ -379,6 +499,24 @@ export default function SessionProposalModal() {
             onSelectionChange={setSelectedChainIds}
           />
         </AccordionCard>
+
+        {authMessages.length > 0 && (
+          <AccordionCard
+            headerContent={
+              <Text variant="lg-400" color="text-tertiary">
+                {`Messages to sign (${authMessages.length})`}
+              </Text>
+            }
+            isExpanded={expandedAccordion === 'messages'}
+            onPress={() => toggleAccordion('messages')}
+          >
+            <Message
+              showTitle={false}
+              message={authMessages.map(m => m.message).join('\n\n')}
+              style={styles.messages}
+            />
+          </AccordionCard>
+        )}
       </View>
     </RequestModal>
   );
@@ -391,5 +529,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[2],
     rowGap: Spacing[2],
     width: '100%',
+  },
+  messages: {
+    maxHeight: 250,
   },
 });
