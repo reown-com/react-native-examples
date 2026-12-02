@@ -255,13 +255,20 @@ export default function SessionProposalModal() {
 
   useEffect(() => {
     if (hasAuthRequests) {
-      ensureWalletReady('eip155').catch(e =>
-        LogStore.error(
-          (e as Error).message,
-          'SessionProposalModal',
-          'ensureWalletReady',
-        ),
-      );
+      ensureWalletReady('eip155').catch(e => {
+        const message =
+          e instanceof Error
+            ? e.message
+            : 'The Ethereum wallet could not be initialized.';
+        LogStore.error(message, 'SessionProposalModal', 'ensureWalletReady');
+        // Connect stays disabled without a signer; tell the user why so they
+        // can cancel the request instead of facing a dead button.
+        showToast({
+          type: 'error',
+          text1: 'Wallet unavailable',
+          text2: message,
+        });
+      });
     }
   }, [hasAuthRequests]);
 
