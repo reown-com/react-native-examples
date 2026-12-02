@@ -39,7 +39,7 @@ export function Message({
           {title}
         </Text>
       )}
-      <Text variant="md-400" color="text-primary">
+      <Text variant="md-400" color="text-primary" style={styles.message}>
         {message}
       </Text>
     </ScrollView>
@@ -54,10 +54,14 @@ const styles = StyleSheet.create({
   content: {
     rowGap: Spacing[2],
     alignItems: 'flex-start',
-    flexWrap: 'wrap',
     padding: Spacing[5],
   },
   title: {
     marginBottom: Spacing[1],
+  },
+  // Fill the card so long unbroken strings (addresses, hex) wrap instead of
+  // overflowing it.
+  message: {
+    alignSelf: 'stretch',
   },
 });
