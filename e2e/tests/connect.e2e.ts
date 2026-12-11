@@ -30,27 +30,39 @@ const text = {
   signed: /Sign message: success/,
 };
 
-// iOS asks before one app opens another by custom scheme (“A” wants to open
-// “B”). Accept it if it shows up (Maestro: connect_ios_open_prompt.yaml).
-async function acceptOpenPrompt(device: Device, platform: string) {
-  if (platform !== 'ios') return;
-  try {
-    await device.alert('accept');
-  } catch {
-    // No alert on screen: nothing to accept.
-  }
-}
+// No iOS "wants to open" prompt shows up on CI's simulator (the wallet gets
+// the request without one). Probing for it with device.alert() on a screen
+// without an alert left the iOS runner busy past its watchdog, failing the
+// next tap, so it is not probed: if a prompt ever shows, the next wait fails
+// with it on the trace.
 
 // Bring an app forward as it is (Maestro: launchApp with stopApp: false).
-async function switchTo(device: Device, platform: string, id: string) {
-  await acceptOpenPrompt(device, platform);
+async function switchTo(device: Device, id: string) {
   await device.openApp(id);
+}
+
+type Locator = ReturnType<Screen['getByTestId']>;
+
+// Right after the dApp opens, its tab bar reports a frame covering the whole
+// screen for a moment, and e2e refuses the tap ("covered by the toolbar").
+// Retry only that error, for a few seconds.
+async function tap(locator: Locator) {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    try {
+      return await locator.tap();
+    } catch (error) {
+      const covered = error instanceof Error && error.message.includes('is covered by another visible element');
+      if (!covered || Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
 }
 
 async function approveWalletRequest(screen: Screen) {
   const approve = screen.getByTestId(ids.approve);
   await approve.waitFor(wait);
-  await approve.tap();
+  await tap(approve);
   await approve.waitFor({ state: 'hidden', ...wait });
 }
 
@@ -69,33 +81,33 @@ describe('walletkit connect', { tags: ['connect'] }, () => {
     await screen.getByTestId(ids.connect).waitFor(wait);
   });
 
-  test('connects, signs a message and disconnects', async ({ device, screen, platform }) => {
+  test('connects, signs a message and disconnects', async ({ device, screen }) => {
     // Pairing + session proposal: pick the featured wallet in the AppKit modal.
-    await screen.getByTestId(ids.connect).tap();
+    await tap(screen.getByTestId(ids.connect));
     const walletRow = screen.getByText(text.walletRow);
     await walletRow.waitFor(wait);
-    await walletRow.tap();
-    await switchTo(device, platform, walletId);
+    await tap(walletRow);
+    await switchTo(device, walletId);
     await approveWalletRequest(screen);
 
     // Session settled on the dApp side.
-    await switchTo(device, platform, dappId);
+    await switchTo(device, dappId);
     await screen.getByText(text.connected).waitFor(wait);
 
     // Sign request (personal_sign).
     const sign = screen.getByTestId(ids.sign);
     await screen.scrollUntilVisible(sign, { timeout: 10_000 });
-    await sign.tap();
-    await switchTo(device, platform, walletId);
+    await tap(sign);
+    await switchTo(device, walletId);
     await approveWalletRequest(screen);
 
-    await switchTo(device, platform, dappId);
+    await switchTo(device, dappId);
     await expect(screen.getByText(text.signed)).toBeVisible(wait);
 
     // Disconnect.
     const disconnect = screen.getByTestId(ids.disconnect);
     await screen.scrollUntilVisible(disconnect, { timeout: 10_000 });
-    await disconnect.tap();
+    await tap(disconnect);
 
     await expect(screen.getByText(text.connected)).toBeHidden(wait);
   });
