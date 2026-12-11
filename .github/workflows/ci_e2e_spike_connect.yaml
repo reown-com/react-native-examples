@@ -1,0 +1,135 @@
+name: 🧪 Spike - e2e.com vs Maestro (Connect, iOS)
+# Spike: runs the Maestro connect suite and its e2e.com port
+# (e2e/tests/connect.e2e.ts) one after the other on the same simulator, with
+# the same wallet and dApp builds, so their duration and pass rate can be
+# compared run for run. Not part of the KPI job (WalletConnect/actions
+# metrics/config/workflows.json does not list this file).
+# `repeat` runs the e2e test N times in a row (--repeat-each) to measure
+# flakiness; Maestro runs once.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  # Spike branch only: workflow_dispatch needs the file on main first.
+  push:
+    branches:
+      - claude/maestro-e2e-migration-84c32e
+    paths:
+      - 'e2e/**'
+      - '.github/workflows/ci_e2e_spike_connect.yaml'
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: 'Times to run the e2e test (flakiness sample)'
+        required: false
+        default: '5'
+        type: string
+
+jobs:
+  spike-ios:
+    if: github.actor != 'dependabot[bot]'
+    name: Spike Connect - iOS
+    runs-on: xcode-27-xlarge
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Derive E2E wallet (Connect)
+        id: wallet
+        uses: ./.github/actions/derive-e2e-wallet
+        with:
+          mnemonic: ${{ secrets.TEST_WALLET_MNEMONIC }}
+          index: 3
+
+      - name: Build AppKit sample dApp (iOS simulator)
+        id: dapp
+        uses: ./.github/actions/appkit-build-ios
+        with:
+          env-file: ${{ secrets.APPKIT_ENV_FILE }}
+          cache-save: 'false'
+
+      # Builds the wallet, boots one simulator (DEVICE_ID), installs both apps
+      # and runs the Maestro connect suite. Its result is the baseline; a
+      # Maestro failure must not stop the e2e run below.
+      - name: Build wallet and run Maestro connect tests (iOS)
+        id: walletkit
+        continue-on-error: true
+        uses: ./.github/actions/walletkit-build-and-maestro
+        with:
+          platform: ios
+          ios-simulators: '1'
+          pay-core-url: https://api.pay.walletconnect.com
+          wallet-env-file: ${{ secrets.WALLETKIT_ENV_FILE }}
+          wallet-private-key: ${{ steps.wallet.outputs.private-key }}
+          maestro-tags: connect
+          extra-apps: ${{ steps.dapp.outputs.app-path }}
+          build-cache-passphrase: ${{ secrets.E2E_BUILD_CACHE_PASSPHRASE }}
+          build-cache-save: 'false'
+
+      # e2e needs Node 24.8+ (the wallet build above uses 22).
+      - name: Setup Node.js (e2e)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install e2e
+        working-directory: e2e
+        run: npm ci --ignore-scripts
+
+      - name: Cache agent-device Apple runner
+        uses: actions/cache@v4
+        with:
+          path: ~/.agent-device/apple-runner/derived
+          key: ${{ runner.os }}-agent-device-${{ hashFiles('e2e/package-lock.json') }}
+
+      - name: Run e2e connect test (iOS)
+        id: e2e
+        working-directory: e2e
+        env:
+          APP_ID: com.walletconnect.web3wallet.rnsample.internal
+          DAPP_APP_ID: com.walletconnect.web3modal.rnsample.internal
+          DAPP_APP_PATH: ${{ steps.dapp.outputs.app-path }}
+          REPEAT: ${{ inputs.repeat || '5' }}
+          E2E_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          # The simulator the Maestro step booted and installed both apps on.
+          export E2E_IOS_DEVICE="$DEVICE_ID"
+          START=$(date +%s)
+          set +e
+          npx e2e run --target ios --repeat-each "$REPEAT" --retries 0 --reporter list,junit,markdown
+          code=$?
+          set -e
+          echo "e2e: exit $code in $(( $(date +%s) - START ))s for $REPEAT run(s)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -f .e2e/summary.md ] && cat .e2e/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload e2e artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-spike-ios
+          path: e2e/.e2e
+          if-no-files-found: ignore
+
+      - name: Compare
+        if: ${{ !cancelled() }}
+        env:
+          MAESTRO: ${{ steps.walletkit.outputs.maestro-outcome }}
+          E2E: ${{ steps.e2e.outcome }}
+        run: |
+          {
+            echo "### Spike result"
+            echo "| Runner | Outcome |"
+            echo "| --- | --- |"
+            echo "| Maestro (connect suite) | \`$MAESTRO\` |"
+            echo "| e2e (connect_approve_sign port) | \`$E2E\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
