@@ -118,6 +118,7 @@ jobs:
         with:
           name: e2e-spike-ios
           path: e2e/.e2e
+          include-hidden-files: true
           if-no-files-found: ignore
 
       - name: Compare
