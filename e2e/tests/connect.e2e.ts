@@ -17,11 +17,14 @@ const ids = {
   walletReady: 'button-scan',
   approve: 'wallet-request-approve',
   connect: 'connect-button',
+  allWallets: 'all-wallets',
   sign: 'sign-message-button',
   disconnect: 'disconnect-button',
 };
 // Relay round trips and app switches: Maestro waits up to 30s on each.
 const wait = { timeout: 30_000 };
+// The AppKit modal's slide-up animation.
+const modalSettleMs = 1_000;
 
 const text = {
   dappHome: /AppKit \+ Multichain/,
@@ -95,6 +98,11 @@ describe('walletkit connect', { tags: ['connect'] }, () => {
   test('connects, signs a message and disconnects', async ({ device, screen }) => {
     // Pairing + session proposal: pick the featured wallet in the AppKit modal.
     await tap(screen.getByTestId(ids.connect));
+    // The modal slides up and its wallet list fills in after the rows are
+    // already in the tree: a tap aimed then lands on the next row ("My
+    // Wallet", not installed). Wait for the last row, then for the slide.
+    await screen.getByTestId(ids.allWallets).waitFor(wait);
+    await new Promise((resolve) => setTimeout(resolve, modalSettleMs));
     const walletRow = screen.getByText(text.walletRow);
     await walletRow.waitFor(wait);
     await tap(walletRow);
