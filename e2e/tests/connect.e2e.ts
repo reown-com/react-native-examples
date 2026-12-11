@@ -62,7 +62,8 @@ describe('walletkit connect', { tags: ['connect'] }, () => {
     await screen.getByTestId(ids.walletReady).waitFor({ timeout: 45_000 });
 
     // dApp: clean install, then launch to its home screen.
-    if (dappPath) await device.installApp(dappPath, { reinstall: true });
+    // `app` is required: without it reinstall removes the pinned app (the wallet).
+    if (dappPath) await device.installApp(dappPath, { app: dappId, reinstall: true });
     await device.openApp(dappId, { relaunch: true, permissions: 'all' });
     await screen.getByText(text.dappHome).waitFor({ timeout: 45_000 });
     await screen.getByTestId(ids.connect).waitFor(wait);

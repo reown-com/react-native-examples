@@ -10,17 +10,12 @@ import { mobile } from '@e2e-dev/mobile';
 //
 // Env:
 //   APP_ID           wallet bundle id / package (default: internal build)
-//   APP_PATH         wallet .app / .apk; needed by clearState on iOS
 //   DAPP_APP_ID      dApp bundle id / package (default: internal build)
 //   DAPP_APP_PATH    dApp .app / .apk, reinstalled per test for a clean state
 //   E2E_IOS_DEVICE   simulator name or UDID (default: any booted iPhone)
 //   E2E_ANDROID_DEVICE emulator serial (default: any booted emulator)
 
 const walletId = process.env.APP_ID ?? 'com.walletconnect.web3wallet.rnsample.internal';
-// On iOS app.clearState() uninstalls the wallet and reinstalls it from
-// appPath: without it the first clearState leaves no wallet on the simulator.
-// CI's walletkit-build-and-maestro action exports APP_PATH.
-const walletPath = process.env.APP_PATH;
 
 export default {
   tests: ['tests/**/*.e2e.ts'],
@@ -28,12 +23,12 @@ export default {
     {
       name: 'ios',
       engine: mobile({ platform: 'ios', device: process.env.E2E_IOS_DEVICE }),
-      app: { bundleId: walletId, appPath: walletPath, permissions: 'all' },
+      app: { bundleId: walletId, permissions: 'all' },
     },
     {
       name: 'android',
       engine: mobile({ platform: 'android', device: process.env.E2E_ANDROID_DEVICE }),
-      app: { bundleId: walletId, appPath: walletPath, permissions: 'all' },
+      app: { bundleId: walletId, permissions: 'all' },
     },
   ],
   workers: 1,
