@@ -41,6 +41,17 @@ async function switchTo(device: Device, id: string) {
   await device.openApp(id);
 }
 
+// After a tap that sends a request, the dApp deep links to the wallet by
+// itself a moment later. Opening the wallet before that puts the dApp in the
+// background, where iOS drops its deep link, so the request never arrives.
+// Give the dApp time to send it (Maestro waits up to 10s for the same thing),
+// then take the session over to the wallet, which is in front by then.
+const dappDeepLinkMs = 4_000;
+async function goToWallet(device: Device) {
+  await new Promise((resolve) => setTimeout(resolve, dappDeepLinkMs));
+  await switchTo(device, walletId);
+}
+
 type Locator = ReturnType<Screen['getByTestId']>;
 
 // Right after the dApp opens, its tab bar reports a frame covering the whole
@@ -87,7 +98,7 @@ describe('walletkit connect', { tags: ['connect'] }, () => {
     const walletRow = screen.getByText(text.walletRow);
     await walletRow.waitFor(wait);
     await tap(walletRow);
-    await switchTo(device, walletId);
+    await goToWallet(device);
     await approveWalletRequest(screen);
 
     // Session settled on the dApp side.
@@ -98,7 +109,7 @@ describe('walletkit connect', { tags: ['connect'] }, () => {
     const sign = screen.getByTestId(ids.sign);
     await screen.scrollUntilVisible(sign, { timeout: 10_000 });
     await tap(sign);
-    await switchTo(device, walletId);
+    await goToWallet(device);
     await approveWalletRequest(screen);
 
     await switchTo(device, dappId);
