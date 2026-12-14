@@ -1,5 +1,6 @@
 import SettingsStore from '@/store/SettingsStore';
 import LogStore from '@/store/LogStore';
+import ModalStore from '@/store/ModalStore';
 
 export const WALLET_NAMESPACES = [
   'eip155',
@@ -21,6 +22,17 @@ let backgroundRestoreStarted = false;
 
 const BACKGROUND_RESTORE_GRACE_MS = 750;
 const IDLE_RESTORE_TIMEOUT_MS = 2000;
+// Gap between background restores. requestIdleCallback alone does not yield to
+// timers or incoming WalletConnect messages between restores, so without it
+// every signer restores back to back and blocks the JS thread for seconds.
+const BETWEEN_RESTORES_MS = 100;
+// While a modal (pairing, proposal, request) is open, the user is in a
+// WalletConnect flow; hold background work so it can't delay that flow.
+const MODAL_OPEN_RETRY_MS = 500;
+// Dapps usually send the next request right after a connect or sign is
+// approved; keep holding for a moment after the modal closes.
+const AFTER_MODAL_QUIET_MS = 2000;
+let lastModalOpenAt = 0;
 
 function runWhenIdle(callback: () => void) {
   if (typeof globalThis.requestIdleCallback === 'function') {
@@ -180,7 +192,8 @@ export async function ensureWalletForChainId(chainId: string): Promise<void> {
 }
 
 /**
- * Warm one signer per idle period after the first screen has had time to become
+ * Warm one signer per idle period (with a short gap between restores, and paused
+ * while a modal is open) after the first screen has had time to become
  * interactive. Any user-triggered flow can pre-empt this queue by calling an
  * ensure function directly; concurrent callers share the same restore.
  */
@@ -193,6 +206,22 @@ export function startBackgroundWalletRestoration() {
     if (!namespace) return;
 
     runWhenIdle(() => {
+      // On-demand callers (approve, sign) restore what they need themselves.
+      const now = Date.now();
+      if (ModalStore.state.open) {
+        lastModalOpenAt = now;
+        setTimeout(() => scheduleRestore(index), MODAL_OPEN_RETRY_MS);
+        return;
+      }
+      const quietFor = now - lastModalOpenAt;
+      if (quietFor < AFTER_MODAL_QUIET_MS) {
+        setTimeout(
+          () => scheduleRestore(index),
+          AFTER_MODAL_QUIET_MS - quietFor,
+        );
+        return;
+      }
+
       ensureWalletReady(namespace)
         .catch(error => {
           // This is best-effort warming. On-demand callers surface a blocking
@@ -205,7 +234,9 @@ export function startBackgroundWalletRestoration() {
             { namespace },
           );
         })
-        .finally(() => scheduleRestore(index + 1));
+        .finally(() =>
+          setTimeout(() => scheduleRestore(index + 1), BETWEEN_RESTORES_MS),
+        );
     });
   };
 

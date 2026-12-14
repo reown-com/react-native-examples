@@ -39,6 +39,8 @@ const bip32 = BIP32Factory(ecc);
 const NETWORK = bitcoin.networks.bitcoin;
 // Number of receiving addresses to derive per chain.
 const ADDRESS_COUNT = 20;
+// Addresses (payment + ordinals) derived between event-loop yields.
+const ADDRESS_BATCH_SIZE = 4;
 
 interface IInitArguments {
   mnemonic?: string;
@@ -100,6 +102,7 @@ const validator = (
  */
 export default class BitcoinLib {
   private account: BIP32Interface;
+  private parentNodes = new Map<string, BIP32Interface>();
   private mnemonic: string;
   private addresses = {} as Record<IBip122ChainId, Map<string, IAddressData>>;
   private ordinals = {} as Record<IBip122ChainId, Map<string, IAddressData>>;
@@ -117,14 +120,15 @@ export default class BitcoinLib {
     const seed = bip39.mnemonicToSeedSync(this.mnemonic);
     const root = bip32.fromSeed(seed);
     this.account = bip32.fromBase58(root.toBase58());
-    this.loadAddresses();
-    LogStore.info('Bitcoin wallet initialized', 'BitcoinLib', 'constructor', {
-      address: this.getAddress(BIP122_MAINNET_CAIP2),
-    });
   }
 
   static async init({ mnemonic }: IInitArguments) {
-    return new BitcoinLib({ mnemonic });
+    const lib = new BitcoinLib({ mnemonic });
+    await lib.loadAddresses();
+    LogStore.info('Bitcoin wallet initialized', 'BitcoinLib', 'init', {
+      address: lib.getAddress(BIP122_MAINNET_CAIP2),
+    });
+    return lib;
   }
 
   public getAddress(chainId: IBip122ChainId) {
@@ -347,8 +351,16 @@ export default class BitcoinLib {
     // ordinals); BIP84 (m/84') is for P2WPKH. Using the right purpose per
     // address type keeps addresses interoperable with other BIP86/BIP84 wallets.
     const purpose = taproot ? 86 : 84;
-    const path = `m/${purpose}'/${coinType}'/0'/${change ? 1 : 0}/${index}`;
-    const child = this.account.derivePath(path);
+    const parentPath = `m/${purpose}'/${coinType}'/0'/${change ? 1 : 0}`;
+    const path = `${parentPath}/${index}`;
+    // Deriving the full path from the root re-derives the hardened levels for
+    // every address. Cache the parent node so each address costs one step.
+    let parent = this.parentNodes.get(parentPath);
+    if (!parent) {
+      parent = this.account.derivePath(parentPath);
+      this.parentNodes.set(parentPath, parent);
+    }
+    const child = parent.derive(index);
     let address: string;
     if (taproot) {
       address = bitcoin.payments.p2tr({
@@ -366,11 +378,16 @@ export default class BitcoinLib {
     return { address, path, publicKey: child.publicKey.toString('hex') };
   }
 
-  private loadAddresses() {
+  private async loadAddresses() {
     const chainId: IBip122ChainId = BIP122_MAINNET_CAIP2;
     const coinType = BIP122_MAINNET_COIN_TYPE;
 
     for (let i = 0; i < ADDRESS_COUNT; i++) {
+      // Key derivation is pure-JS secp256k1. Yield to the event loop between
+      // batches so WalletConnect messages and UI work are not held up.
+      if (i > 0 && i % ADDRESS_BATCH_SIZE === 0) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+      }
       const addressParams = { index: i, chainId, coinType };
       // payment addresses (P2WPKH)
       const addressData = this.generateAddress(addressParams);
