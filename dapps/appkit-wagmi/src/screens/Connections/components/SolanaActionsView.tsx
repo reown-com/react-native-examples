@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Button, Text, FlexView } from '@reown/appkit-ui-react-native';
-import { useAccount, useProvider } from '@reown/appkit-react-native';
+import { useAccount, useProvider, useWalletInfo } from '@reown/appkit-react-native';
 import bs58 from 'bs58';
 import {
   Connection,
@@ -19,6 +19,20 @@ export function SolanaActionsView() {
   const isConnected = true;
   const { address } = useAccount();
   const { provider } = useProvider();
+  const { walletInfo } = useWalletInfo();
+
+  // WalletConnect wallets expect base64 transactions; deeplink wallets (Phantom, Solflare) expect base58
+  const isWalletConnect = walletInfo?.type === 'walletconnect';
+  const encodingLabel = isWalletConnect ? 'base64' : 'bs58';
+
+  const encodeTransaction = (transaction: Transaction) => {
+    const serialized = transaction.serialize({
+      requireAllSignatures: false,
+      verifySignatures: false,
+    });
+
+    return isWalletConnect ? serialized.toString('base64') : bs58.encode(new Uint8Array(serialized));
+  };
 
   const onSignSuccess = (data: any, title = 'Sign successful') => {
     ToastUtils.showSuccessToast(title, data);
@@ -83,7 +97,7 @@ export function SolanaActionsView() {
         {
           method: 'solana_signTransaction',
           params: {
-            transaction: transaction.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+            transaction: encodeTransaction(transaction),
             pubkey: address,
           },
         }
@@ -92,7 +106,7 @@ export function SolanaActionsView() {
         onSignSuccess(`Signature: ${result.signature}`, 'Sign Transaction successful');
       } else if (result.transaction) {
         onSignSuccess(
-          `Signed Tx (bs58): ${result.transaction.substring(0, 60)}...`,
+          `Signed Tx (${encodingLabel}): ${result.transaction.substring(0, 60)}...`,
           'Sign Transaction successful'
         );
       } else {
@@ -134,7 +148,7 @@ export function SolanaActionsView() {
       const { signature } = (await provider.request({
         method: 'solana_signAndSendTransaction',
         params: {
-          transaction: transaction.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+          transaction: encodeTransaction(transaction),
           pubkey: address,
         },
       }
@@ -184,8 +198,8 @@ export function SolanaActionsView() {
       tx2.feePayer = senderPubKey;
       tx2.recentBlockhash = blockhash;
 
-      const serializedTx1 = tx1.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
-      const serializedTx2 = tx2.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
+      const serializedTx1 = encodeTransaction(tx1);
+      const serializedTx2 = encodeTransaction(tx2);
 
       const result = (await provider.request({
         method: 'solana_signAllTransactions',
@@ -197,7 +211,7 @@ export function SolanaActionsView() {
 
       if (result.transactions) {
         onSignSuccess(
-          `Signed ${result.transactions.length} Txs (bs58): Tx1: ${result.transactions[0].substring(0,30)}...`,
+          `Signed ${result.transactions.length} Txs (${encodingLabel}): Tx1: ${result.transactions[0].substring(0,30)}...`,
           'Sign All Txs successful'
         );
       } else if (result.signatures) {
