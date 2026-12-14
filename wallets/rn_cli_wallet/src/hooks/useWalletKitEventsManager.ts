@@ -17,6 +17,7 @@ import { getRequestConfig } from '@/modals/requestConfig';
 import {
   ensureWalletForChainId,
   ensureWalletReady,
+  prewarmWalletsForChainIds,
 } from '@/utils/WalletInitializationUtil';
 
 export default function useWalletKitEventsManager(initialized: boolean) {
@@ -50,6 +51,11 @@ export default function useWalletKitEventsManager(initialized: boolean) {
         });
       } else {
         ModalStore.open('SessionProposalModal', { proposal });
+        // Restore the requested signers while the user reviews the proposal,
+        // so Connect doesn't wait on them.
+        prewarmWalletsForChainIds(
+          chains.map(chain => `${chain.namespace}:${chain.chainId}`),
+        );
       }
     },
     [],
