@@ -1,7 +1,6 @@
 name: release-android-base
 
 permissions:
-  id-token: write
   contents: read
 
 on:
@@ -27,11 +26,6 @@ on:
         description: 'Path to get the APK file'
         required: true
         type: string
-      upload-to-bucket:
-        description: "Upload to S3"
-        required: false
-        default: false
-        type: boolean
       package-manager:
         description: "Package manager of the project"
         required: false
@@ -62,8 +56,6 @@ on:
         required: true
       keystore:
         required: true
-      aws-account-id:
-        required: false
       slack-webhook-url:
         required: true
       firebase-url:
@@ -226,31 +218,6 @@ jobs:
           groups: flutter-team, javascript-team, kotlin-team, unity, rust-team, swift-team, wc-testers
           file: ${{ inputs.output-path }}
           releaseNotes: "${{ inputs.name }} (${{ inputs.project-type }}) - ${{ inputs.release-type }} - Branch: ${{ github.ref_name }}"
-    
-      - name: Configure AWS credentials
-        id: aws-creds
-        if: ${{ inputs.upload-to-bucket == true }}
-        continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8
-        with:
-          role-to-assume: arn:aws:iam::${{ secrets.aws-account-id }}:role/prod-github-actions-react-native-builds
-          aws-region: eu-central-1
-          output-env-credentials: false
-          output-credentials: true
-
-      - name: Upload Android build to S3
-        id: s3-upload
-        if: ${{ inputs.upload-to-bucket == true }}
-        env:
-          AWS_REGION: eu-central-1
-          AWS_ACCESS_KEY_ID: ${{ steps.aws-creds.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws-creds.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws-creds.outputs.aws-session-token }}
-        continue-on-error: true
-        run: |
-          aws s3 cp \
-            ${{ inputs.output-path }} \
-            s3://walletconnect.react-native-builds.prod/android/${{ inputs.release-type }}/${{ inputs.project-type }}-${{ inputs.release-type }}.apk
 
       - name: Send Slack notification
         if: always() && !cancelled()
@@ -279,7 +246,6 @@ jobs:
                   "fields": [
                     { "type": "mrkdwn", "text": "*Build:*\n`${{ steps.build.outcome == 'success' && '✅ Success' || '❌ Failed' }}`" },
                     { "type": "mrkdwn", "text": "*Firebase Upload:*\n`${{ steps.firebase-upload.outcome == 'success' && '✅ Success' || steps.firebase-upload.outcome == 'failure' && '❌ Failed' || '⏭️ Skipped' }}`" },
-                    { "type": "mrkdwn", "text": "*S3 Upload:*\n`${{ steps.s3-upload.outcome == 'success' && '✅ Success' || steps.s3-upload.outcome == 'failure' && '❌ Failed' || '⏭️ Skipped' }}`" },
                     { "type": "mrkdwn", "text": "*Overall Status:*\n`${{ job.status == 'success' && '✅ Success' || '❌ Failed' }}`" }
                   ]
                 },
