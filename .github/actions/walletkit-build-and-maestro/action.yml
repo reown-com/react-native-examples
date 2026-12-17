@@ -783,7 +783,7 @@ runs:
     # flows and don't need the Pay ones.
     - name: Copy shared Pay test flows
       if: contains(inputs.maestro-tags, 'pay')
-      uses: WalletConnect/actions/maestro/pay-tests@5a9fa5523fa15e82407806076d1c61cb8aa1bd6c
+      uses: WalletConnect/actions/maestro/pay-tests@7f62bf723c9f8fe83af79088f06d1f44b6d61f8c
       with:
         merchant-api-key: ${{ inputs.pay-api-url == '' && inputs.expired-gateway-url == '' && inputs.merchant-api-key-single-nokyc || '' }}
         merchant-id: ${{ inputs.pay-api-url == '' && inputs.expired-gateway-url == '' && inputs.merchant-id-single-nokyc || '' }}
