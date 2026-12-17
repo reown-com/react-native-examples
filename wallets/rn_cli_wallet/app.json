@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.walletconnect.web3wallet.rnsample",
-      "versionCode": 77,
+      "versionCode": 78,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "intentFilters": [
         {
