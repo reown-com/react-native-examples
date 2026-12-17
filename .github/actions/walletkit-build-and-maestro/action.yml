@@ -770,10 +770,11 @@ runs:
         done
         for PID in "${PIDS[@]}"; do wait "$PID"; done
 
-    # Pinned to WalletConnect/actions master (5a9fa55 = merge of #126): the flows
+    # Pinned to WalletConnect/actions master (7f62bf7 = #127): the flows
     # deliver each payment link via `openLink` to <DEEPLINK_PREFIX><encoded link>
     # instead of typing it into a paste input. Each Maestro step below passes
-    # DEEPLINK_PREFIX.
+    # DEEPLINK_PREFIX. On iOS they wait up to 5s for the "Open in" / "wants to
+    # open" prompt and confirm it (a missed one blocks the simulator).
     # The merchant inputs enable the expired-payment pool for pay_expired_link
     # (payments only expire 15 min after creation, so each run uses one an
     # earlier run created, kept in `pay-expired-pool` artifacts, so the calling
