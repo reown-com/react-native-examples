@@ -218,6 +218,7 @@ function PinModalBase({
                 return (
                   <TouchableOpacity
                     key={key}
+                    testID={`pin-key-${key}`}
                     onPress={() => handleKeyPress(key)}
                     activeOpacity={0.7}
                     accessibilityRole="button"

@@ -4,14 +4,13 @@ This directory contains end-to-end tests using [Maestro](https://maestro.mobile.
 They run against the **web build** of the POS app (`react-native-web`) driven by
 Maestro's Chromium web driver — no Android/iOS build or emulator required.
 
-**CI** (`.github/workflows/ci_e2e_tests_pos_web.yaml`) triggers on the
-`deployment_status` event: when Vercel reports a successful `pos-demo`
-deployment for a commit, the workflow runs the flows against that deployment's
-URL (no build in CI; a manual `workflow_dispatch` against an explicit URL is
-also available). This matters because the payment flows need the app's `/api/*`
-serverless functions (the payment proxy in `dapps/pos-app/api/`), which only
-exist on a Vercel deployment — a static `serve -s dist` build does **not**
-serve them.
+**CI** (`.github/workflows/ci_e2e_tests_pos_web.yaml`) runs on pull requests
+that touch `dapps/pos-app/**`: it waits for Vercel's `pos-demo` preview of the
+PR head commit and runs the flows against the branch alias (no build in CI; a
+manual `workflow_dispatch` against an explicit URL is also available). This
+matters because the payment flows need the app's `/api/*` serverless functions
+(the payment proxy in `dapps/pos-app/api/`), which only exist on a Vercel
+deployment — a static `serve -s dist` build does **not** serve them.
 
 - Non-payment flows (`invalid-amount`, `keypad`) work against any static server
   (`serve -s dist`).
@@ -45,14 +44,23 @@ serve them.
    `npx vercel dev --listen 8081` instead of `serve` (serves the static build
    _and_ the serverless functions; requires Vercel login + the pay-API env).
 
-3. Configure a merchant so payment flows can reach the amount/scan screens. The
-   amount-based flows need `EXPO_PUBLIC_DEFAULT_MERCHANT_ID` and
-   `EXPO_PUBLIC_DEFAULT_CUSTOMER_API_KEY` in `.env` **at build time** (they are
-   seeded into the settings store on first load; without them "Start payment"
-   redirects to Settings). `payment-flow.yaml` additionally needs _valid_ creds +
-   network to mint a real gateway QR — in CI these are baked into the tested
-   deployment from the Vercel `pos-demo` project's environment variables at
-   build time (configured in the Vercel dashboard, not in this repo).
+3. Provide merchant credentials **at test time**. Flows that need a merchant
+   run `common/configure-merchant.yaml`, which types the credentials into the
+   Settings screen (setting a throwaway PIN `1234`) right after
+   `launchApp: clearState: true`. Pass them with `--env`:
+   - `POS_E2E_MERCHANT_ID` — the test merchant's ID
+   - `POS_E2E_CUSTOMER_API_KEY` — that merchant's customer API key
+
+   The flow fails immediately with a clear message if either is missing.
+   `invalid-amount`/`keypad` accept any non-empty values (they never call the
+   gateway); `payment-flow`/`payment-cancel` need **valid** credentials +
+   network to mint a real gateway QR.
+
+   In CI they come from the `POS_E2E_MERCHANT_ID` and
+   `POS_E2E_CUSTOMER_API_KEY` repository secrets; the job fails up front if
+   they are not set. Do **not** set `EXPO_PUBLIC_DEFAULT_MERCHANT_ID` /
+   `EXPO_PUBLIC_DEFAULT_CUSTOMER_API_KEY` on the Vercel preview for the tests —
+   `EXPO_PUBLIC_*` values are inlined into the public JS bundle.
 
 ## Running Tests
 
@@ -60,15 +68,21 @@ The flow headers are parametrized as `url: ${APP_URL}`; pass the served URL via
 `--env`:
 
 ```bash
-# All flows
-maestro test --env APP_URL=http://localhost:8081 e2e/
+export POS_E2E_MERCHANT_ID=…        # test merchant
+export POS_E2E_CUSTOMER_API_KEY=…   # its customer API key
+CREDS=(--env POS_E2E_MERCHANT_ID="$POS_E2E_MERCHANT_ID" --env POS_E2E_CUSTOMER_API_KEY="$POS_E2E_CUSTOMER_API_KEY")
 
 # A single flow
-maestro test --env APP_URL=http://localhost:8081 e2e/keypad.yaml
+maestro test --env APP_URL=http://localhost:8081 "${CREDS[@]}" e2e/keypad.yaml
 
 # Filter by tag (payment | amount | settings)
-maestro test --include-tags amount --env APP_URL=http://localhost:8081 e2e/
+maestro test --include-tags amount --env APP_URL=http://localhost:8081 "${CREDS[@]}" e2e/
 ```
+
+Maestro reuses one browser (and its `localStorage`) across flows within a
+single `maestro test <dir>` call, so CI runs each flow in its own process.
+Maestro also prints `inputText` values, so CI scrubs the credentials from the
+uploaded logs — do the same before sharing local output.
 
 Add `--headless` to run without a visible browser window (as CI does under xvfb).
 
@@ -82,7 +96,9 @@ Add `--headless` to run without a visible browser window (as CI does under xvfb)
 | `keypad.yaml`         | `amount`   | Keypad decimal handling (single decimal, max 2 fractional digits) and backspace.                                           |
 | `settings-theme.yaml` | `settings` | Opens the Theme bottom sheet, selects Dark, and verifies the updated setting.                                              |
 
-Shared steps live in `common/*.yaml` (the `$0.01`→QR prelude, run via `runFlow`).
+Shared steps live in `common/*.yaml` (run via `runFlow`): `configure-merchant`
+(credentials from `--env` → Settings) and `create-payment-qr` (the `$0.01`→QR
+prelude).
 Flows there are **not** picked up as standalone tests — neither by CI's
 `e2e/*.yaml` glob nor by `maestro test e2e/`.
 
@@ -113,6 +129,6 @@ Flows there are **not** picked up as standalone tests — neither by CI's
 
 ## Notes
 
-- Tests require a configured merchant (see Prerequisites).
+- Amount and payment flows require merchant credentials via `--env` (see Prerequisites).
 - Payment simulation (wallet connect + pay + success screen) is not yet
   implemented (pending backend support).

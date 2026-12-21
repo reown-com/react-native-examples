@@ -1,0 +1,82 @@
+# Subflow (not run standalone — lives under common/ so the CI *.yaml glob and
+# `maestro test e2e/` skip it): configure the terminal's merchant credentials
+# through the Settings screen, then return to Home.
+#
+# The credentials are injected at test time, never baked into the build:
+#   maestro test --env POS_E2E_MERCHANT_ID=… --env POS_E2E_CUSTOMER_API_KEY=… …
+# In CI they come from the POS_E2E_MERCHANT_ID / POS_E2E_CUSTOMER_API_KEY
+# repository secrets (.github/workflows/ci_e2e_tests_pos_web.yaml).
+#
+# Run it right after `launchApp: clearState: true` (Test Mode is off on a fresh
+# install, which is required: Settings disables the credential rows in Test
+# Mode). It sets a throwaway PIN (1234) on the first protected save and reuses
+# it for the second one.
+#
+# Maestro requires every flow file (incl. runFlow subflows) to open with a
+# config section; the url is inherited from the calling flow at runtime.
+url: ${APP_URL}
+---
+# Fail fast with a readable message instead of a confusing "Incorrect API key"
+# or "Set up your merchant details" screen later on.
+- assertTrue:
+    condition: ${typeof POS_E2E_MERCHANT_ID !== 'undefined' && !!POS_E2E_MERCHANT_ID}
+    label: "POS_E2E_MERCHANT_ID is not set — pass --env POS_E2E_MERCHANT_ID=<merchant id> (CI: add the POS_E2E_MERCHANT_ID repository secret)"
+- assertTrue:
+    condition: ${typeof POS_E2E_CUSTOMER_API_KEY !== 'undefined' && !!POS_E2E_CUSTOMER_API_KEY}
+    label: "POS_E2E_CUSTOMER_API_KEY is not set — pass --env POS_E2E_CUSTOMER_API_KEY=<customer api key> (CI: add the POS_E2E_CUSTOMER_API_KEY repository secret)"
+
+- tapOn:
+    id: "settings-button"
+
+# Merchant ID -> first protected save asks to create a PIN
+- tapOn:
+    id: "settings-merchant-id"
+- tapOn:
+    id: "settings-merchant-input"
+- inputText: ${POS_E2E_MERCHANT_ID}
+- tapOn:
+    id: "settings-merchant-save"
+- assertVisible:
+    text: "Create PIN"
+- tapOn:
+    id: "pin-key-1"
+- tapOn:
+    id: "pin-key-2"
+- tapOn:
+    id: "pin-key-3"
+- tapOn:
+    id: "pin-key-4"
+- assertVisible:
+    text: "Merchant ID saved successfully"
+
+# Customer API key -> verify with the PIN just created
+- tapOn:
+    id: "settings-customer-api-key"
+- tapOn:
+    id: "settings-customer-api-key-input"
+- inputText: ${POS_E2E_CUSTOMER_API_KEY}
+- tapOn:
+    id: "settings-customer-save"
+- assertVisible:
+    text: "Enter PIN"
+- tapOn:
+    id: "pin-key-1"
+- tapOn:
+    id: "pin-key-2"
+- tapOn:
+    id: "pin-key-3"
+- tapOn:
+    id: "pin-key-4"
+- assertVisible:
+    text: "Customer API key saved successfully"
+
+# Both credentials set -> the "setup remaining" banner is gone
+- assertNotVisible:
+    id: "settings-setup-banner"
+
+# Back to Home. Reopen the app WITHOUT clearing state: the credentials are
+# persisted (localStorage on web), so the terminal stays configured.
+- launchApp:
+    clearState: false
+- assertVisible:
+    id: "start-payment-button"

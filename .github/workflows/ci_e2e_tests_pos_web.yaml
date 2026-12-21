@@ -37,7 +37,7 @@ jobs:
     name: Maestro POS App E2E Tests (Web · preview)
     # Skip while the PR is a draft; runs once it's marked ready for review.
     # workflow_dispatch is unaffected. Dependabot PRs can't read repo secrets
-    # (Slack webhook), so skip them entirely.
+    # (merchant creds, Slack webhook), so skip them entirely.
     if: >-
       github.actor != 'dependabot[bot]'
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
@@ -125,10 +125,28 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
+      - name: Check merchant credentials secrets
+        env:
+          POS_E2E_MERCHANT_ID: ${{ secrets.POS_E2E_MERCHANT_ID }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.POS_E2E_CUSTOMER_API_KEY }}
+        run: |
+          # The flows that need a merchant (amount + payment) type these into
+          # the Settings screen at runtime (e2e/common/configure-merchant.yaml),
+          # so no credential is baked into the public preview bundle.
+          missing=""
+          [ -n "$POS_E2E_MERCHANT_ID" ] || missing="$missing POS_E2E_MERCHANT_ID"
+          [ -n "$POS_E2E_CUSTOMER_API_KEY" ] || missing="$missing POS_E2E_CUSTOMER_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing. Add them under Settings → Secrets and variables → Actions (a pos-demo test merchant's ID and customer API key)."
+            exit 1
+          fi
+
       - name: Run Maestro E2E Tests (Web)
         id: maestro
         env:
           APP_URL: ${{ steps.target.outputs.app_url }}
+          POS_E2E_MERCHANT_ID: ${{ secrets.POS_E2E_MERCHANT_ID }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.POS_E2E_CUSTOMER_API_KEY }}
         run: |
           mkdir -p maestro-artifacts maestro-artifacts/reports
           set +e
@@ -148,12 +166,20 @@ jobs:
               xvfb-run -a "$HOME/.maestro/bin/maestro" test \
                 --headless \
                 --env APP_URL="$APP_URL" \
+                --env POS_E2E_MERCHANT_ID="$POS_E2E_MERCHANT_ID" \
+                --env POS_E2E_CUSTOMER_API_KEY="$POS_E2E_CUSTOMER_API_KEY" \
                 --format junit \
                 --output "maestro-artifacts/reports/${name}.xml" \
                 --test-output-dir "maestro-artifacts/${name}" \
                 --debug-output "${RUNNER_TEMP}/maestro-debug/${name}" \
                 "$flow" >"${RUNNER_TEMP}/${name}-attempt-${attempt}.log" 2>&1
               flow_exit=$?
+              # Maestro echoes inputText values; GitHub masks secrets in the step
+              # log but NOT in uploaded artifacts, so scrub them from the log
+              # (and the junit report) before it lands in maestro-output.log.
+              perl -pi -e 's/\Q$ENV{POS_E2E_CUSTOMER_API_KEY}\E/***/g; s/\Q$ENV{POS_E2E_MERCHANT_ID}\E/***/g' \
+                "${RUNNER_TEMP}/${name}-attempt-${attempt}.log" \
+                "maestro-artifacts/reports/${name}.xml" 2>/dev/null
               cat "${RUNNER_TEMP}/${name}-attempt-${attempt}.log" >> maestro-output.log
               [ "$flow_exit" -eq 0 ] && break
               if [ "$flow_exit" -gt 128 ]; then
