@@ -56,9 +56,10 @@ deployment — a static `serve -s dist` build does **not** serve them.
    gateway); `payment-flow`/`payment-cancel` need **valid** credentials +
    network to mint a real gateway QR.
 
-   In CI they come from the `POS_E2E_MERCHANT_ID` and
-   `POS_E2E_CUSTOMER_API_KEY` repository secrets; the job fails up front if
-   they are not set. Do **not** set `EXPO_PUBLIC_DEFAULT_MERCHANT_ID` /
+   In CI they come from the `WPAY_MERCHANT_ID_SINGLE_NOKYC` and
+   `WPAY_CUSTOMER_KEY_SINGLE_NOKYC` repository secrets — the single no-KYC test
+   merchant (production gateway) shared with the WalletKit Maestro E2E. The job
+   fails up front if they are not set. Do **not** set `EXPO_PUBLIC_DEFAULT_MERCHANT_ID` /
    `EXPO_PUBLIC_DEFAULT_CUSTOMER_API_KEY` on the Vercel preview for the tests —
    `EXPO_PUBLIC_*` values are inlined into the public JS bundle.
 

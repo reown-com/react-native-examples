@@ -4,8 +4,9 @@
 #
 # The credentials are injected at test time, never baked into the build:
 #   maestro test --env POS_E2E_MERCHANT_ID=… --env POS_E2E_CUSTOMER_API_KEY=… …
-# In CI they come from the POS_E2E_MERCHANT_ID / POS_E2E_CUSTOMER_API_KEY
-# repository secrets (.github/workflows/ci_e2e_tests_pos_web.yaml).
+# In CI they come from the WPAY_MERCHANT_ID_SINGLE_NOKYC /
+# WPAY_CUSTOMER_KEY_SINGLE_NOKYC repository secrets — the single no-KYC test
+# merchant shared with the WalletKit E2E (.github/workflows/ci_e2e_tests_pos_web.yaml).
 #
 # Run it right after `launchApp: clearState: true` (Test Mode is off on a fresh
 # install, which is required: Settings disables the credential rows in Test
@@ -20,10 +21,10 @@ url: ${APP_URL}
 # or "Set up your merchant details" screen later on.
 - assertTrue:
     condition: ${typeof POS_E2E_MERCHANT_ID !== 'undefined' && !!POS_E2E_MERCHANT_ID}
-    label: "POS_E2E_MERCHANT_ID is not set — pass --env POS_E2E_MERCHANT_ID=<merchant id> (CI: add the POS_E2E_MERCHANT_ID repository secret)"
+    label: "POS_E2E_MERCHANT_ID is not set — pass --env POS_E2E_MERCHANT_ID=<merchant id> (CI: WPAY_MERCHANT_ID_SINGLE_NOKYC secret)"
 - assertTrue:
     condition: ${typeof POS_E2E_CUSTOMER_API_KEY !== 'undefined' && !!POS_E2E_CUSTOMER_API_KEY}
-    label: "POS_E2E_CUSTOMER_API_KEY is not set — pass --env POS_E2E_CUSTOMER_API_KEY=<customer api key> (CI: add the POS_E2E_CUSTOMER_API_KEY repository secret)"
+    label: "POS_E2E_CUSTOMER_API_KEY is not set — pass --env POS_E2E_CUSTOMER_API_KEY=<customer api key> (CI: WPAY_CUSTOMER_KEY_SINGLE_NOKYC secret)"
 
 - tapOn:
     id: "settings-button"

@@ -127,17 +127,19 @@ jobs:
 
       - name: Check merchant credentials secrets
         env:
-          POS_E2E_MERCHANT_ID: ${{ secrets.POS_E2E_MERCHANT_ID }}
-          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.POS_E2E_CUSTOMER_API_KEY }}
+          POS_E2E_MERCHANT_ID: ${{ secrets.WPAY_MERCHANT_ID_SINGLE_NOKYC }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.WPAY_CUSTOMER_KEY_SINGLE_NOKYC }}
         run: |
           # The flows that need a merchant (amount + payment) type these into
           # the Settings screen at runtime (e2e/common/configure-merchant.yaml),
           # so no credential is baked into the public preview bundle.
+          # Reuses the single-merchant, no-KYC test merchant from the WalletKit
+          # Maestro E2E (ci_e2e_walletkit.yaml).
           missing=""
-          [ -n "$POS_E2E_MERCHANT_ID" ] || missing="$missing POS_E2E_MERCHANT_ID"
-          [ -n "$POS_E2E_CUSTOMER_API_KEY" ] || missing="$missing POS_E2E_CUSTOMER_API_KEY"
+          [ -n "$POS_E2E_MERCHANT_ID" ] || missing="$missing WPAY_MERCHANT_ID_SINGLE_NOKYC"
+          [ -n "$POS_E2E_CUSTOMER_API_KEY" ] || missing="$missing WPAY_CUSTOMER_KEY_SINGLE_NOKYC"
           if [ -n "$missing" ]; then
-            echo "::error::Missing repository secret(s):$missing. Add them under Settings → Secrets and variables → Actions (a pos-demo test merchant's ID and customer API key)."
+            echo "::error::Missing repository secret(s):$missing (the single no-KYC test merchant shared with the WalletKit E2E)."
             exit 1
           fi
 
@@ -145,8 +147,8 @@ jobs:
         id: maestro
         env:
           APP_URL: ${{ steps.target.outputs.app_url }}
-          POS_E2E_MERCHANT_ID: ${{ secrets.POS_E2E_MERCHANT_ID }}
-          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.POS_E2E_CUSTOMER_API_KEY }}
+          POS_E2E_MERCHANT_ID: ${{ secrets.WPAY_MERCHANT_ID_SINGLE_NOKYC }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.WPAY_CUSTOMER_KEY_SINGLE_NOKYC }}
         run: |
           mkdir -p maestro-artifacts maestro-artifacts/reports
           set +e
