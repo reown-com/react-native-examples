@@ -33,6 +33,9 @@ url: ${APP_URL}
     id: "settings-merchant-id"
 - tapOn:
     id: "settings-merchant-input"
+# Clear any pre-filled value (e.g. a stale EXPO_PUBLIC_DEFAULT_MERCHANT_ID
+# seeded into the build) so inputText doesn't append to it.
+- eraseText: 200
 - inputText: ${POS_E2E_MERCHANT_ID}
 - tapOn:
     id: "settings-merchant-save"
@@ -54,6 +57,9 @@ url: ${APP_URL}
     id: "settings-customer-api-key"
 - tapOn:
     id: "settings-customer-api-key-input"
+# A stored key renders as a "********" mask; clear it so the typed key
+# replaces it instead of being appended to the mask.
+- eraseText: 200
 - inputText: ${POS_E2E_CUSTOMER_API_KEY}
 - tapOn:
     id: "settings-customer-save"
