@@ -82,8 +82,13 @@ maestro test --include-tags amount --env APP_URL=http://localhost:8081 "${CREDS[
 
 Maestro reuses one browser (and its `localStorage`) across flows within a
 single `maestro test <dir>` call, so CI runs each flow in its own process.
-Maestro also prints `inputText` values, so CI scrubs the credentials from the
-uploaded logs — do the same before sharing local output.
+The credentials must never become public (this repo and its CI artifacts are
+public). Maestro's debug output (`commands.json`, `maestro.log`) contains the
+typed values and failure screenshots can show the Merchant ID, so CI uploads
+only the junit reports and a scrubbed console log, then deletes any uploaded
+file that still contains a credential and fails the job. Never upload
+screenshots or debug output from these flows, and scrub local output before
+sharing it.
 
 Add `--headless` to run without a visible browser window (as CI does under xvfb).
 
