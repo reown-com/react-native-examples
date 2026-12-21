@@ -5462,22 +5462,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/appkit-bitcoin-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-bitcoin-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-bitcoin-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-bitcoin-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
   peerDependencies:
     "@walletconnect/react-native-compat": ">=2.16.1"
     react: ">=18"
     react-native: ">=0.72"
-  checksum: 51e902f371963a259531be461307728a004b2d283d43377414f0d1afacc778c345e3fb8faa327a39a051762242d7dfa95e255e44f1a0e009e60a6d5523a1521d
+  checksum: 3d801b66110b4872b020b8ba5a67eedc028beb9bc75c82dc2e89d52936859ece0f41ec4d0f4073a063b8e51c78fd00b1c16185f4c0a5e572bf1ebdb8fd4ee66b
   languageName: node
   linkType: hard
 
-"@reown/appkit-common-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-common-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-common-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-common-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
     bignumber.js: 9.1.2
     dayjs: 1.11.10
@@ -5485,7 +5485,7 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-native: ">=0.72"
-  checksum: 3b27d5de964c23866ea2a5a3b520586dfbc077b1462a56315d241e38dc63629117cf1a5e3c9368afab1dc79df39e40d2b9e251ceb4e8ab1c189882c130ead717
+  checksum: 767d0a99cb56e28b30c1ba6268ca8f35b02f5dac6c836b2a44013223b90c250da796fff69e047c57acf08a446443922a195a6177c9b088e44bf9ca029a963173
   languageName: node
   linkType: hard
 
@@ -5513,11 +5513,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/appkit-core-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-core-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-core-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-core-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
     countries-and-timezones: 3.7.2
     derive-valtio: 0.2.0
     valtio: 2.1.8
@@ -5525,7 +5525,7 @@ __metadata:
     "@walletconnect/react-native-compat": ">=2.16.1"
     react: ">=18"
     react-native: ">=0.72"
-  checksum: 80ac19ac5d9fcc47c65bbbe3400fa740654a80cd6c936fb94612ead218b50e531ed8a665433287ab0aa6d0ad50cc8626e0e16cfce7c7813a103a161a8ab764d2
+  checksum: 6be6f641491f836e2e64a831e386be4c11c54aad319a9e25ae5023ae84024027377f5114c940ac4c6b2f98117daff958fbaf4865b7ce66bb764500a640c88b2f
   languageName: node
   linkType: hard
 
@@ -5552,13 +5552,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/appkit-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
-    "@reown/appkit-core-react-native": 0.0.0-canary-20261221181706
-    "@reown/appkit-ui-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
+    "@reown/appkit-core-react-native": 0.0.0-canary-20261221194652
+    "@reown/appkit-ui-react-native": 0.0.0-canary-20261221194652
     "@walletconnect/universal-provider": 2.26.2
     valtio: 2.1.8
   peerDependencies:
@@ -5567,7 +5567,7 @@ __metadata:
     react-native: ">=0.72"
     react-native-safe-area-context: ">=4.4.0"
     react-native-svg: ">=13.10"
-  checksum: 27efc8393e29bfca3adf772b02da19cd786ae8e90697da526cf64591d94e8979ab653926ecf949ab57d1e1d48648c93729b8f86fa682ba8e755d19ba5d4c91fc
+  checksum: a1e4997f62630a792fbfe5dfe34de61924c9e9cf0e22b82585b4660d28bc9deabbb49b3329c5df6f46f27fa679926d4868025d4947f92753b630337bdf968996
   languageName: node
   linkType: hard
 
@@ -5585,12 +5585,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/appkit-solana-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-solana-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-solana-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-solana-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
     "@noble/hashes": 1.8.0
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
     "@solana/kit": 8.6.0
     bs58: 6.0.0
     events: 3.3.0
@@ -5599,22 +5599,22 @@ __metadata:
     "@walletconnect/react-native-compat": ">=2.16.1"
     react: ">=18"
     react-native: ">=0.72"
-  checksum: 33e72acc98eb3a65daa29a19b46e292506ddce116e78cd96d5192e327aa299922b99d98c5da056caec9f851dc822a0425645232107e88ad61a3d870006d646e8
+  checksum: f67dca7cf150f95646a45728fc41726cdb3171a659505378d2334dc1b0474c4a0ddcec8b51ef99a8430952336913fa0df158610717990fdd3c905bd7f1491af4
   languageName: node
   linkType: hard
 
-"@reown/appkit-ui-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-ui-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-ui-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-ui-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
     polished: 4.3.1
     qrcode: 1.5.3
   peerDependencies:
     react: ">=18"
     react-native: ">=0.72"
     react-native-svg: ">=13.10"
-  checksum: d2b2be03c73e4167930c2b0797e0ca99c76928d4213455a35e29275a1212450f33a3f40d1433c4e481cf2c92fe269c7f2685e68253e6c80278dd294d2b347702
+  checksum: e60579195450922b041574b375d53581fb2aff8c0118dfcac36ad273e83611c08866d3ef7634f932de50ea52fc909a2765502de9c323f88f535806e130e64374
   languageName: node
   linkType: hard
 
@@ -5651,18 +5651,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reown/appkit-wagmi-react-native@npm:0.0.0-canary-20261221181706":
-  version: 0.0.0-canary-20261221181706
-  resolution: "@reown/appkit-wagmi-react-native@npm:0.0.0-canary-20261221181706"
+"@reown/appkit-wagmi-react-native@npm:0.0.0-canary-20261221194652":
+  version: 0.0.0-canary-20261221194652
+  resolution: "@reown/appkit-wagmi-react-native@npm:0.0.0-canary-20261221194652"
   dependencies:
-    "@reown/appkit-common-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-common-react-native": 0.0.0-canary-20261221194652
   peerDependencies:
     "@walletconnect/react-native-compat": ">=2.16.1"
     react: ">=18"
     react-native: ">=0.72"
     viem: ">=2 <3.0.0"
     wagmi: ">=2 <3.0.0"
-  checksum: 063f5ccdcd6650f64819ffc7f320156a0f9197fdacde86c4d81fc3fd3610997b88e354d9730437fc55d4b9ced9f34637c225d1253bedeffe05e6b90970c056b1
+  checksum: 95754e4482361403cc918a2e53d68b311a8e37922603a5fe4bd2ae8c875b90b3dd89878ceb196d26f32ebad9e08565f724d9f8b3edcff4b02e5888ba18b423c3
   languageName: node
   linkType: hard
 
@@ -8351,10 +8351,10 @@ __metadata:
     "@react-navigation/bottom-tabs": 7.7.0
     "@react-navigation/native": 7.1.19
     "@react-navigation/native-stack": 7.6.1
-    "@reown/appkit-bitcoin-react-native": 0.0.0-canary-20261221181706
-    "@reown/appkit-react-native": 0.0.0-canary-20261221181706
-    "@reown/appkit-solana-react-native": 0.0.0-canary-20261221181706
-    "@reown/appkit-wagmi-react-native": 0.0.0-canary-20261221181706
+    "@reown/appkit-bitcoin-react-native": 0.0.0-canary-20261221194652
+    "@reown/appkit-react-native": 0.0.0-canary-20261221194652
+    "@reown/appkit-solana-react-native": 0.0.0-canary-20261221194652
+    "@reown/appkit-wagmi-react-native": 0.0.0-canary-20261221194652
     "@rnrepo/expo-config-plugin": 0.3.6
     "@sentry/react-native": 8.28.0
     "@solana/web3.js": 1.98.2
