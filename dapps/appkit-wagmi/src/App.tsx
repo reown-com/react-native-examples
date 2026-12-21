@@ -91,7 +91,8 @@ const appKit = createAppKit({
   networks,
   ...(AppKitConfigStore.getSiwxEnabled() ? {siwx: new ReownAuthentication()} : {}),
   clipboardClient,
-  debug: __DEV__,
+  // Also on internal (QA) release builds, so Settings → AppKit logs shows SDK errors
+  debug: __DEV__ || getEnvironment() === 'internal',
   storage,
   extraConnectors,
   // Our React Native sample wallet first in the connect list, so it's one tap
