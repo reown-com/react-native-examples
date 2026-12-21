@@ -6,8 +6,11 @@ tags:
 - launchApp:
     clearState: true
 
-# Start a $0.01 sale and wait for the gateway QR (see the subflow for the
-# merchant-credential requirements).
+# Configure the merchant from the credentials injected via --env (valid creds
+# are needed: the gateway must mint a real payment QR).
+- runFlow: common/configure-merchant.yaml
+
+# Start a $0.01 sale and wait for the gateway QR.
 - runFlow: common/create-payment-qr.yaml
 
 # Cancel returns to a fresh amount screen (empty amount -> "Enter amount")
