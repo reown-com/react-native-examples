@@ -5,28 +5,39 @@ import {RELAYER_EVENTS} from '@walletconnect/core';
 import { ToastUtils } from '@/utils/ToastUtils';
 import { useProvider } from '@reown/appkit-react-native';
 
+// useProvider() is typed as AppKit's generic Provider. For WalletConnect
+// connections it is a UniversalProvider, which exposes the relayer via client.core.
+type WithRelayer = {
+  client?: {
+    core?: {
+      relayer: {on: (event: string, listener: () => void) => void};
+    };
+  };
+};
+
 export function useSocketStatus() {
   const {provider} = useProvider();
   const {socketStatus} = useSnapshot(SettingsStore.state);
 
   useEffect(() => {
-    if (provider?.client?.core) {
-      provider?.client?.core.relayer.on(RELAYER_EVENTS.connect, () => {
+    const relayer = (provider as WithRelayer | undefined)?.client?.core?.relayer;
+    if (relayer) {
+      relayer.on(RELAYER_EVENTS.connect, () => {
         ToastUtils.showSuccessToast('Network connection is restored!');
         SettingsStore.setSocketStatus('connected');
       });
-      provider?.client?.core.relayer.on(RELAYER_EVENTS.disconnect, () => {
+      relayer.on(RELAYER_EVENTS.disconnect, () => {
         ToastUtils.showErrorToast('Network connection lost.', 'Please check your internet connection.');
         SettingsStore.setSocketStatus('disconnected');
       });
-      provider?.client?.core.relayer.on(
+      relayer.on(
         RELAYER_EVENTS.connection_stalled,
         () => {
           ToastUtils.showErrorToast('Network connection stalled.', 'Please check your internet connection.');
           SettingsStore.setSocketStatus('stalled');
         },
       );
-      provider?.client?.core.relayer.on(
+      relayer.on(
         RELAYER_EVENTS.transport_closed,
         () => {
           ToastUtils.showInfoToast('Network connection closed.');

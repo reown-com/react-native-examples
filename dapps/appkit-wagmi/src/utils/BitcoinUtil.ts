@@ -83,7 +83,7 @@ export const BitcoinUtil = {
     });
 
     if (params.memo) {
-      const data = Buffer.from(params.memo, 'utf8');
+      const data = new Uint8Array(Buffer.from(params.memo, 'utf8'));
       const embed = bitcoin.payments.embed({ data: [data] });
 
       if (!embed.output) {
