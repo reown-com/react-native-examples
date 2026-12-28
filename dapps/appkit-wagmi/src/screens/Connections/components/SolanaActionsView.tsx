@@ -85,7 +85,7 @@ export function SolanaActionsView() {
       const transaction = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          // To the same account: programs like ComputeBudget can't receive SOL
+          // To the same account
           toPubkey: senderPubKey,
           lamports: 0.00001 * LAMPORTS_PER_SOL,
         })
@@ -137,7 +137,7 @@ export function SolanaActionsView() {
       const transaction = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          // To the same account: programs like ComputeBudget can't receive SOL
+          // To the same account
           toPubkey: senderPubKey,
           lamports: 0.00002 * LAMPORTS_PER_SOL,
         })
