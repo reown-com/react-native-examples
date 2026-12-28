@@ -1,5 +1,8 @@
 import { getWallet } from '@/utils/TonWalletUtil';
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SessionTypes, SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 import SettingsStore from '@/store/SettingsStore';
@@ -93,5 +96,5 @@ export async function approveTonRequest(
 export function rejectTonRequest(request: RequestEventArgs) {
   const { id } = request;
 
-  return formatJsonRpcError(id, getSdkError('USER_REJECTED').message);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

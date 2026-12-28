@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { SignClientTypes } from '@walletconnect/types';
 import { showToast } from '@/utils/ToastUtil';
 
-import { formatJsonRpcError } from '@json-rpc-tools/utils';
+import { formatJsonRpcError } from '@walletconnect/jsonrpc-utils';
 import { getSdkError } from '@walletconnect/utils';
 import LogStore from '@/store/LogStore';
 import ModalStore from '@/store/ModalStore';

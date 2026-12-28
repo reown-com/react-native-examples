@@ -1,4 +1,7 @@
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
@@ -77,5 +80,5 @@ export async function approveStellarRequest(requestEvent: RequestEventArgs) {
 
 export function rejectStellarRequest(request: RequestEventArgs) {
   const { id } = request;
-  return formatJsonRpcError(id, getSdkError('USER_REJECTED').message);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

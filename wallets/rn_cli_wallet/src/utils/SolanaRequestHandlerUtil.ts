@@ -1,4 +1,7 @@
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
@@ -91,5 +94,5 @@ export async function approveSolanaRequest(requestEvent: RequestEventArgs) {
 
 export function rejectSolanaRequest(request: RequestEventArgs) {
   const { id } = request;
-  return formatJsonRpcError(id, getSdkError('USER_REJECTED').message);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }
