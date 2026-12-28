@@ -6,10 +6,9 @@ import {
 import { getWalletAddressFromParams } from '@/utils/HelperUtil';
 import { tronAddresses, tronWallets } from '@/utils/TronWalletUtil';
 import LogStore, { serializeError } from '@/store/LogStore';
-import { formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
-import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 
 export async function approveTronRequest(
   requestEvent: SignClientTypes.EventArguments['session_request'],
@@ -90,5 +89,5 @@ export function rejectTronRequest(
 ) {
   const { id } = request;
 
-  return formatUserRejectedError(id);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

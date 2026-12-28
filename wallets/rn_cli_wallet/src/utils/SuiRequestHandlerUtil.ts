@@ -1,11 +1,10 @@
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
 import LogStore, { serializeError } from '@/store/LogStore';
 import { getWallet } from './SuiWalletUtil';
 import { SUI_SIGNING_METHODS } from '@/constants/Sui';
-import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 
 type RequestEventArgs = Omit<
   SignClientTypes.EventArguments['session_request'],
@@ -72,5 +71,5 @@ export async function approveSuiRequest(requestEvent: RequestEventArgs) {
 export function rejectSuiRequest(request: RequestEventArgs) {
   const { id } = request;
 
-  return formatUserRejectedError(id);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

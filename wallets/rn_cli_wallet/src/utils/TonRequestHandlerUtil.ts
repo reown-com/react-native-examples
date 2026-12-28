@@ -1,11 +1,10 @@
 import { getWallet } from '@/utils/TonWalletUtil';
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
 import { SessionTypes, SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 import SettingsStore from '@/store/SettingsStore';
 import LogStore, { serializeError } from '@/store/LogStore';
 import { TON_SIGNING_METHODS } from '@/constants/Ton';
-import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 
 type RequestEventArgs = Omit<
   SignClientTypes.EventArguments['session_request'],
@@ -94,5 +93,5 @@ export async function approveTonRequest(
 export function rejectTonRequest(request: RequestEventArgs) {
   const { id } = request;
 
-  return formatUserRejectedError(id);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

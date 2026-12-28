@@ -1,11 +1,10 @@
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
 import LogStore, { serializeError } from '@/store/LogStore';
 import { getWallet } from './StellarWalletUtil';
 import { STELLAR_CHAINS, STELLAR_SIGNING_METHODS } from '@/constants/Stellar';
-import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 
 type RequestEventArgs = Omit<
   SignClientTypes.EventArguments['session_request'],
@@ -78,5 +77,5 @@ export async function approveStellarRequest(requestEvent: RequestEventArgs) {
 
 export function rejectStellarRequest(request: RequestEventArgs) {
   const { id } = request;
-  return formatUserRejectedError(id);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

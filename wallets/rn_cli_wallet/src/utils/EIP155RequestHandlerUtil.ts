@@ -1,5 +1,5 @@
 import { JsonRpcProvider } from 'ethers';
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
@@ -12,7 +12,6 @@ import {
 } from '@/utils/HelperUtil';
 import { PresetsUtil } from './PresetsUtil';
 import { EIP155_SIGNING_METHODS } from '@/constants/Eip155';
-import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 type RequestEventArgs = Omit<
   SignClientTypes.EventArguments['session_request'],
   'verifyContext'
@@ -118,5 +117,5 @@ export async function approveEIP155Request(requestEvent: RequestEventArgs) {
 export function rejectEIP155Request(request: RequestEventArgs) {
   const { id } = request;
 
-  return formatUserRejectedError(id);
+  return formatJsonRpcError(id, getSdkError('USER_REJECTED'));
 }

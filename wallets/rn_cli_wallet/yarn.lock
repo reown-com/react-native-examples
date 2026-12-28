@@ -3561,25 +3561,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@json-rpc-tools/types@npm:^1.7.6":
-  version: 1.7.6
-  resolution: "@json-rpc-tools/types@npm:1.7.6"
-  dependencies:
-    keyvaluestorage-interface: ^1.0.0
-  checksum: f23ec7d79a78aa4e896d1dff506108bd3da38015028afd997034e6498c1f3c7bedee70618b0d1a73adf13b4d2a6a91146c2e9505487280b3c376e74f5790e77c
-  languageName: node
-  linkType: hard
-
-"@json-rpc-tools/utils@npm:1.7.6":
-  version: 1.7.6
-  resolution: "@json-rpc-tools/utils@npm:1.7.6"
-  dependencies:
-    "@json-rpc-tools/types": ^1.7.6
-    "@pedrouid/environment": ^1.0.1
-  checksum: 32cac2e8cbf8a15d95415de8ded483c6206e6df392e129ad51acd90a4842511e931156c59cb26036fb9fae8054e8f20b719a35282304f39cd18683a5293cb67d
-  languageName: node
-  linkType: hard
-
 "@lottiefiles/dotlottie-react@npm:^0.13.5":
   version: 0.13.5
   resolution: "@lottiefiles/dotlottie-react@npm:0.13.5"
@@ -4016,13 +3997,6 @@ __metadata:
     "@parcel/watcher-win32-x64":
       optional: true
   checksum: 5c0869c2c0bbce6898148f619488aeb768760e025d601be45277e1d00829328379228c50b7346daf26ed8cc62868634ccbc9aee16c6b64df160c3efe8ecc2742
-  languageName: node
-  linkType: hard
-
-"@pedrouid/environment@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "@pedrouid/environment@npm:1.0.1"
-  checksum: fd88340ad760f26340a2816c3677f0ca913976e315880891c3de3f028fe64abc9704fb904234dce77a1ff15c22d0b6cbf1d4199a76de6695c2aed8353ce20590
   languageName: node
   linkType: hard
 
@@ -6180,7 +6154,6 @@ __metadata:
     "@bottom-tabs/react-navigation": 1.5.0
     "@craftzdog/react-native-buffer": 6.1.2
     "@expo/metro-runtime": 58.0.17
-    "@json-rpc-tools/utils": 1.7.6
     "@lottiefiles/dotlottie-react": ^0.13.5
     "@mysten/sui": 1.45.2
     "@noble/hashes": 1.8.0
@@ -6212,6 +6185,7 @@ __metadata:
     "@types/lodash.clonedeep": ^4.5.9
     "@types/react": ^19.1.1
     "@types/react-test-renderer": ^19.1.0
+    "@walletconnect/jsonrpc-utils": 1.0.8
     "@walletconnect/react-native-compat": 2.26.1
     "@zxing/browser": 0.2.1
     "@zxing/library": 0.23.0
