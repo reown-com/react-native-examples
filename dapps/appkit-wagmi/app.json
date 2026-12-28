@@ -49,7 +49,7 @@
     },
     "android": {
       "package": "com.walletconnect.web3modal.rnsample",
-      "versionCode": 209,
+      "versionCode": 210,
       "permissions": ["android.permission.INTERNET"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

@@ -1,9 +1,10 @@
 import 'text-encoding';
 
 import React, {useEffect} from 'react';
-import {Linking, Platform} from 'react-native';
+import {Linking, Platform, useColorScheme} from 'react-native';
 import BootSplash from 'react-native-bootsplash';
 import {createAppKit, AppKit, AppKitProvider, ReownAuthentication} from '@reown/appkit-react-native';
+import {ThemeProvider} from '@reown/appkit-ui-react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 // Coinbase Wallet SDK disabled on the Expo SDK 56 migration (Android native-module
 // incompatibility with expo-modules-core@56). See src/utils/WagmiUtils.ts note.
@@ -103,6 +104,8 @@ const appKit = createAppKit({
 const queryClient = new QueryClient();
 
 function App(): JSX.Element {
+  const colorScheme = useColorScheme();
+
   // 4. Handle deeplinks for WalletConnect Link Mode
   // (Coinbase SDK handleResponse temporarily removed — see import note above.)
   useEffect(() => {
@@ -142,7 +145,10 @@ function App(): JSX.Element {
             <WagmiProvider config={wagmiAdapter.wagmiConfig}>
               <AppKitProvider instance={appKit}>
                 <QueryClientProvider client={queryClient}>
-                  <RootStackNavigator />
+                  {/* AppKit UI components used outside the modal are light without this */}
+                  <ThemeProvider themeMode={colorScheme === 'dark' ? 'dark' : 'light'}>
+                    <RootStackNavigator />
+                  </ThemeProvider>
                   <Toast />
                   <AppKit />
                 </QueryClientProvider>
