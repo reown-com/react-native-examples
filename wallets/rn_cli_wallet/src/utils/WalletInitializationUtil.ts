@@ -192,6 +192,28 @@ export async function ensureWalletForChainId(chainId: string): Promise<void> {
 }
 
 /**
+ * Start restoring the signers a session proposal asks for while its modal is
+ * on screen, one at a time with a gap so the modal stays responsive. The
+ * background queue is paused during the modal, so without this every requested
+ * signer would be restored only after the user taps Connect. Best effort:
+ * approval calls `ensureWalletsForChainIds` and surfaces any failure.
+ */
+export async function prewarmWalletsForChainIds(
+  chainIds: string[],
+): Promise<void> {
+  const namespaces = [
+    ...new Set(chainIds.map(namespaceForChainId).filter(Boolean)),
+  ] as WalletNamespace[];
+  for (const namespace of namespaces) {
+    if (SettingsStore.state.walletReadiness[namespace] === 'ready') continue;
+    await ensureWalletReady(namespace).catch(() => undefined);
+    await new Promise<void>(resolve =>
+      setTimeout(resolve, BETWEEN_RESTORES_MS),
+    );
+  }
+}
+
+/**
  * Warm one signer per idle period (with a short gap between restores, and paused
  * while a modal is open) after the first screen has had time to become
  * interactive. Any user-triggered flow can pre-empt this queue by calling an

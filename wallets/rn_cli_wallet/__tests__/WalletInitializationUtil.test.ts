@@ -35,6 +35,7 @@ jest.mock('../src/utils/EIP155WalletUtil', () => ({
 
 import {
   ensureWalletReady,
+  prewarmWalletsForChainIds,
   startBackgroundWalletRestoration,
   WALLET_NAMESPACES,
 } from '../src/utils/WalletInitializationUtil';
@@ -159,5 +160,33 @@ describe('background wallet restoration', () => {
     idleCallbacks.shift()?.({ didTimeout: false, timeRemaining: () => 50 });
     await flushPromises();
     expect(restoreEIP155).toHaveBeenCalledTimes(1);
+  });
+
+  it('prewarms only the signers a proposal requests, skipping ready ones', async () => {
+    mockedCreateOrRestoreEIP155Wallet.mockResolvedValue({
+      eip155Addresses: ['0xabc'],
+      eip155Wallets: { '0xabc': { getAddress: jest.fn() } } as never,
+    });
+    SettingsStore.state.walletReadiness.eip155 = 'idle';
+    // Already restored: must not be restored again.
+    SettingsStore.state.walletReadiness.sui = 'ready';
+    // The background queue is held while the proposal modal is open.
+    ModalStore.state.open = true;
+
+    const done = prewarmWalletsForChainIds([
+      'eip155:1',
+      'eip155:137',
+      'sui:mainnet',
+      'unknown:1',
+    ]);
+    await flushPromises();
+    expect(mockedCreateOrRestoreEIP155Wallet).toHaveBeenCalledTimes(1);
+    expect(SettingsStore.setWalletReadiness).not.toHaveBeenCalledWith(
+      'sui',
+      expect.anything(),
+    );
+
+    await jest.runAllTimersAsync();
+    await done;
   });
 });

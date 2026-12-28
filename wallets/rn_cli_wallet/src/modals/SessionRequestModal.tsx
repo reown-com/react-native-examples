@@ -99,8 +99,17 @@ export default function SessionRequestModal() {
       config.approveErrorTitle ?? DEFAULT_APPROVE_ERROR_TITLE;
     setIsLoadingApprove(true);
     try {
+      const startedAt = Date.now();
       const response = await config.approve(requestEvent);
+      const signedAt = Date.now();
       await walletKit.respondSessionRequest({ topic, response });
+      // Split the time behind the approve spinner: building/signing the
+      // response vs. publishing it to the relay.
+      LogStore.info('Session request responded', config.logScope, 'onApprove', {
+        method: requestEvent.params.request.method,
+        signMs: signedAt - startedAt,
+        respondMs: Date.now() - signedAt,
+      });
       haptics.requestResponse();
       // Handlers may return a JSON-RPC error response instead of throwing
       // (e.g. no UTXOs for a Bitcoin transfer). Surface it so the wallet

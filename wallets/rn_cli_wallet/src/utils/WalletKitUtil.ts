@@ -1,5 +1,6 @@
 import { WalletKit, IWalletKit, isPaymentLink } from '@reown/walletkit';
-import { Core } from '@walletconnect/core';
+import { AppState } from 'react-native';
+import { Core, RELAYER_EVENTS } from '@walletconnect/core';
 import { ENV } from './env';
 import { getMetadata } from './misc';
 import { storage } from './storage';
@@ -30,6 +31,7 @@ export async function createWalletKit(relayerRegionURL: string) {
     metadata: getMetadata(),
     ...(Object.keys(payConfig).length ? { payConfig } : {}),
   });
+  registerRelayDiagnostics(walletKit);
 
   try {
     const clientId =
@@ -106,6 +108,48 @@ export async function updateSignClientChainId(
     await walletKit.emitSessionEvent(chainChanged);
     await walletKit.emitSessionEvent(accountsChanged);
   });
+}
+
+/**
+ * Record relay connection lifecycle and app foreground/background changes in
+ * the app log (Settings → Logs). The SDK logger only keeps errors, so without
+ * these a slow publish after returning from the background can't be told
+ * apart from a slow relay.
+ */
+function registerRelayDiagnostics(kit: IWalletKit) {
+  const relayer = kit.core.relayer;
+  const log = (message: string, data?: Record<string, unknown>) =>
+    LogStore.info(message, 'RelayDiagnostics', 'relayer', data);
+
+  relayer.on(RELAYER_EVENTS.connect, () => log('Relay connected'));
+  relayer.on(RELAYER_EVENTS.disconnect, () => log('Relay disconnected'));
+  relayer.on(RELAYER_EVENTS.connection_stalled, () =>
+    log('Relay connection stalled'),
+  );
+  relayer.on(RELAYER_EVENTS.transport_closed, () =>
+    log('Relay transport closed'),
+  );
+  relayer.on(RELAYER_EVENTS.error, (error: Error) =>
+    log('Relay error', { error: serializeError(error) }),
+  );
+  relayer.on(RELAYER_EVENTS.message, (event: { topic?: string }) =>
+    log('Relay message received', { topic: event?.topic?.slice(0, 8) }),
+  );
+  relayer.on(
+    RELAYER_EVENTS.publish,
+    (event: { id?: string | number; params?: { tag?: number } }) =>
+      log('Relay publish acknowledged', {
+        id: event?.id?.toString(),
+        tag: event?.params?.tag,
+      }),
+  );
+
+  AppState.addEventListener('change', state =>
+    LogStore.info('App state changed', 'RelayDiagnostics', 'appState', {
+      state,
+      relayConnected: relayer.connected,
+    }),
+  );
 }
 
 export function formatDomain(url: string | undefined): string {
