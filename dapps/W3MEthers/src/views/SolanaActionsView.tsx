@@ -77,14 +77,12 @@ export function SolanaActionsView() {
         'https://api.mainnet-beta.solana.com',
         'confirmed',
       );
-      const recipientPubKey = new PublicKey(
-        'ComputeBudget111111111111111111111111111111',
-      );
       const senderPubKey = new PublicKey(address);
       const transaction = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          toPubkey: recipientPubKey,
+          // To the same account: programs like ComputeBudget can't receive SOL
+          toPubkey: senderPubKey,
           lamports: 0.00001 * LAMPORTS_PER_SOL,
         }),
       );
@@ -137,14 +135,12 @@ export function SolanaActionsView() {
         'https://api.mainnet-beta.solana.com',
         'confirmed',
       );
-      const recipientPubKey = new PublicKey(
-        'ComputeBudget111111111111111111111111111111',
-      );
       const senderPubKey = new PublicKey(address);
       const transaction = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          toPubkey: recipientPubKey,
+          // To the same account: programs like ComputeBudget can't receive SOL
+          toPubkey: senderPubKey,
           lamports: 0.00002 * LAMPORTS_PER_SOL,
         }),
       );
@@ -183,19 +179,13 @@ export function SolanaActionsView() {
         'confirmed',
       );
       const senderPubKey = new PublicKey(address);
-      const recipient1PubKey = new PublicKey(
-        'ComputeBudget111111111111111111111111111111',
-      );
-      const recipient2PubKey = new PublicKey(
-        'Vote111111111111111111111111111111111111111',
-      ); // Different recipient for variety
 
       const {blockhash} = await connection.getLatestBlockhash();
 
       const tx1 = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          toPubkey: recipient1PubKey,
+          toPubkey: senderPubKey,
           lamports: 0.00003 * LAMPORTS_PER_SOL,
         }),
       );
@@ -205,7 +195,7 @@ export function SolanaActionsView() {
       const tx2 = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: senderPubKey,
-          toPubkey: recipient2PubKey,
+          toPubkey: senderPubKey,
           lamports: 0.00004 * LAMPORTS_PER_SOL,
         }),
       );
