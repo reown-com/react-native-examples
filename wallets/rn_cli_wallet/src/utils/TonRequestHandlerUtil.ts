@@ -1,5 +1,8 @@
 import { getWallet } from '@/utils/TonWalletUtil';
-import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SessionTypes, SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 import SettingsStore from '@/store/SettingsStore';

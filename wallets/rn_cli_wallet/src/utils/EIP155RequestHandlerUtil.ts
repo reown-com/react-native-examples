@@ -1,5 +1,8 @@
 import { JsonRpcProvider } from 'ethers';
-import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 

@@ -1,7 +1,10 @@
 import { CANTON_SIGNING_METHODS } from '@/constants/Canton';
 import { getWallet } from '@/utils/CantonWalletUtil';
 import LogStore, { serializeError } from '@/store/LogStore';
-import { formatJsonRpcError, formatJsonRpcResult } from '@walletconnect/jsonrpc-utils';
+import {
+  formatJsonRpcError,
+  formatJsonRpcResult,
+} from '@walletconnect/jsonrpc-utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
 
