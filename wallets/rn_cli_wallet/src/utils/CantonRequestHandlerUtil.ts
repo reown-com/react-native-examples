@@ -1,9 +1,10 @@
 import { CANTON_SIGNING_METHODS } from '@/constants/Canton';
 import { getWallet } from '@/utils/CantonWalletUtil';
 import LogStore, { serializeError } from '@/store/LogStore';
-import { formatJsonRpcError, formatJsonRpcResult } from '@json-rpc-tools/utils';
+import { formatJsonRpcResult } from '@json-rpc-tools/utils';
 import { SignClientTypes } from '@walletconnect/types';
 import { getSdkError } from '@walletconnect/utils';
+import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 
 export async function approveCantonRequest(
   requestEvent: SignClientTypes.EventArguments['session_request'],
@@ -131,5 +132,5 @@ export function rejectCantonRequest(
 ) {
   const { id } = request;
 
-  return formatJsonRpcError(id, getSdkError('USER_REJECTED').message);
+  return formatUserRejectedError(id);
 }

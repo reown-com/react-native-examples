@@ -12,6 +12,7 @@ import {
 } from '@/utils/HelperUtil';
 import { PresetsUtil } from './PresetsUtil';
 import { EIP155_SIGNING_METHODS } from '@/constants/Eip155';
+import { formatUserRejectedError } from '@/utils/JsonRpcUtil';
 type RequestEventArgs = Omit<
   SignClientTypes.EventArguments['session_request'],
   'verifyContext'
@@ -117,5 +118,5 @@ export async function approveEIP155Request(requestEvent: RequestEventArgs) {
 export function rejectEIP155Request(request: RequestEventArgs) {
   const { id } = request;
 
-  return formatJsonRpcError(id, getSdkError('USER_REJECTED').message);
+  return formatUserRejectedError(id);
 }
