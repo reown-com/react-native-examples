@@ -3,10 +3,12 @@ name: POS Keypad — decimal handling and backspace
 tags:
   - amount
 ---
-# Requires a configured merchant (see common/create-payment-qr.yaml) so
-# "Start payment" reaches the amount screen.
 - launchApp:
     clearState: true
+
+# "Start payment" only reaches the amount screen with a configured merchant
+# (credentials injected via --env, see the subflow).
+- runFlow: common/configure-merchant.yaml
 
 - tapOn:
     id: "start-payment-button"

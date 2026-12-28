@@ -37,7 +37,7 @@ jobs:
     name: Maestro POS App E2E Tests (Web · preview)
     # Skip while the PR is a draft; runs once it's marked ready for review.
     # workflow_dispatch is unaffected. Dependabot PRs can't read repo secrets
-    # (Slack webhook), so skip them entirely.
+    # (merchant creds, Slack webhook), so skip them entirely.
     if: >-
       github.actor != 'dependabot[bot]'
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
@@ -125,12 +125,41 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
+      - name: Check merchant credentials secrets
+        env:
+          POS_E2E_MERCHANT_ID: ${{ secrets.WPAY_MERCHANT_ID_SINGLE_NOKYC }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.WPAY_CUSTOMER_KEY_SINGLE_NOKYC }}
+        run: |
+          # The flows that need a merchant (amount + payment) type these into
+          # the Settings screen at runtime (e2e/common/configure-merchant.yaml),
+          # so no credential is baked into the public preview bundle.
+          # Reuses the single-merchant, no-KYC test merchant from the WalletKit
+          # Maestro E2E (ci_e2e_walletkit.yaml).
+          missing=""
+          [ -n "$POS_E2E_MERCHANT_ID" ] || missing="$missing WPAY_MERCHANT_ID_SINGLE_NOKYC"
+          [ -n "$POS_E2E_CUSTOMER_API_KEY" ] || missing="$missing WPAY_CUSTOMER_KEY_SINGLE_NOKYC"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing (the single no-KYC test merchant shared with the WalletKit E2E)."
+            exit 1
+          fi
+
       - name: Run Maestro E2E Tests (Web)
         id: maestro
         env:
           APP_URL: ${{ steps.target.outputs.app_url }}
+          POS_E2E_MERCHANT_ID: ${{ secrets.WPAY_MERCHANT_ID_SINGLE_NOKYC }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.WPAY_CUSTOMER_KEY_SINGLE_NOKYC }}
+          # No Maestro telemetry from a job that holds merchant credentials.
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYTICS_NOTIFICATION_DISABLED: 'true'
         run: |
-          mkdir -p maestro-artifacts maestro-artifacts/reports
+          # This repo is PUBLIC: uploaded artifacts are downloadable by anyone
+          # with a GitHub account. Only the junit reports and the scrubbed log
+          # go into maestro-artifacts/. Screenshots, commands.json and Maestro's
+          # own logs (which contain the typed credentials; the Merchant ID is
+          # also visible on the Settings screen) stay in RUNNER_TEMP and are
+          # never uploaded.
+          mkdir -p maestro-artifacts/reports
           set +e
           # Run each flow in its OWN maestro process. Maestro web treats the
           # browser as a single "device" and reuses it (plus localStorage) across
@@ -148,12 +177,20 @@ jobs:
               xvfb-run -a "$HOME/.maestro/bin/maestro" test \
                 --headless \
                 --env APP_URL="$APP_URL" \
+                --env POS_E2E_MERCHANT_ID="$POS_E2E_MERCHANT_ID" \
+                --env POS_E2E_CUSTOMER_API_KEY="$POS_E2E_CUSTOMER_API_KEY" \
                 --format junit \
                 --output "maestro-artifacts/reports/${name}.xml" \
-                --test-output-dir "maestro-artifacts/${name}" \
+                --test-output-dir "${RUNNER_TEMP}/maestro-output/${name}" \
                 --debug-output "${RUNNER_TEMP}/maestro-debug/${name}" \
                 "$flow" >"${RUNNER_TEMP}/${name}-attempt-${attempt}.log" 2>&1
               flow_exit=$?
+              # Maestro echoes inputText values; GitHub masks secrets in the step
+              # log but NOT in uploaded artifacts, so scrub them from the log
+              # (and the junit report) before it lands in maestro-output.log.
+              perl -pi -e 's/\Q$ENV{POS_E2E_CUSTOMER_API_KEY}\E/***/g; s/\Q$ENV{POS_E2E_MERCHANT_ID}\E/***/g' \
+                "${RUNNER_TEMP}/${name}-attempt-${attempt}.log" \
+                "maestro-artifacts/reports/${name}.xml" 2>/dev/null
               cat "${RUNNER_TEMP}/${name}-attempt-${attempt}.log" >> maestro-output.log
               [ "$flow_exit" -eq 0 ] && break
               if [ "$flow_exit" -gt 128 ]; then
@@ -164,20 +201,37 @@ jobs:
             done
             [ "$flow_exit" -ne 0 ] && overall_exit="$flow_exit"
           done
-          find "${RUNNER_TEMP}/maestro-debug" -type f \( -name '*.png' -o -name '*.jpg' \) -exec cp {} maestro-artifacts/ \; 2>/dev/null || true
           echo "=== Overall Maestro exit: ${overall_exit} ==="
           exit "$overall_exit"
+
+      - name: Ensure no credentials in artifacts
+        if: always()
+        env:
+          POS_E2E_MERCHANT_ID: ${{ secrets.WPAY_MERCHANT_ID_SINGLE_NOKYC }}
+          POS_E2E_CUSTOMER_API_KEY: ${{ secrets.WPAY_CUSTOMER_KEY_SINGLE_NOKYC }}
+        run: |
+          # Last line of defense before the public upload: any file that still
+          # contains a credential is deleted (never printed) and the job fails.
+          leaked=0
+          for v in "$POS_E2E_MERCHANT_ID" "$POS_E2E_CUSTOMER_API_KEY"; do
+            [ -n "$v" ] || continue
+            while IFS= read -r file; do
+              echo "::error::Credential found in $file — removed from the artifact upload."
+              rm -f "$file"
+              leaked=1
+            done < <(grep -rlF -- "$v" maestro-artifacts maestro-output.log 2>/dev/null)
+          done
+          exit "$leaked"
 
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: maestro-web-test-results
+          # Text only (see the run step): no screenshots or Maestro debug files.
           path: |
             maestro-artifacts/reports/*.xml
             maestro-output.log
-            maestro-artifacts/**/*.png
-            maestro-artifacts/**/*.jpg
           if-no-files-found: warn
           retention-days: 14
 

@@ -525,6 +525,7 @@ export default function SettingsScreen() {
         >
           <View style={styles.inputContent}>
             <TextInput
+              testID="settings-merchant-input"
               value={merchantIdInput}
               onChangeText={handleMerchantIdInputChange}
               placeholder="Enter merchant ID"
@@ -568,6 +569,7 @@ export default function SettingsScreen() {
         >
           <View style={styles.inputContent}>
             <TextInput
+              testID="settings-customer-api-key-input"
               value={
                 isEditingCustomerApiKey
                   ? customerApiKeyInput

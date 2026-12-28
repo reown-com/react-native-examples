@@ -1,10 +1,9 @@
 # Subflow (not run standalone — lives under common/ so the CI *.yaml glob and
 # `maestro test e2e/` skip it): from the Home screen, start a $0.01 sale and
-# wait for the payment gateway QR. Needs a valid merchant
-# (EXPO_PUBLIC_DEFAULT_MERCHANT_ID + EXPO_PUBLIC_DEFAULT_CUSTOMER_API_KEY,
-# baked into the deployment from the Vercel pos-demo project env) and network
-# so the gateway returns a real payment QR. Without a merchant, "Start payment"
-# redirects to Settings instead of the amount screen.
+# wait for the payment gateway QR. Run common/configure-merchant.yaml first:
+# it needs a valid merchant (injected at test time via --env) and network so
+# the gateway returns a real payment QR. Without a merchant, "Start payment"
+# redirects to the merchant-setup screen instead of the amount screen.
 #
 # Maestro requires every flow file (incl. runFlow subflows) to open with a
 # config section; the url is inherited from the calling flow at runtime.
